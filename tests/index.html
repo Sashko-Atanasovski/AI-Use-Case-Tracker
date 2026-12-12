@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tests · dashboard-landing-page</title>
+  <title>Tests · AI Use-Case Tracker</title>
   <link rel="stylesheet" href="../public/css/styles.css">
   <style>
     .test-page { max-width: 960px; margin: 0 auto; padding: 32px 16px; display: flex; flex-direction: column; gap: 16px; }
@@ -17,7 +17,7 @@
 </head>
 <body>
   <main class="test-page">
-    <h1>dashboard-landing-page tests</h1>
+    <h1>AI Use-Case Tracker tests</h1>
     <p class="lead">Open this file in a browser. No install or build needed.</p>
     <div id="output"></div>
   </main>
@@ -25,8 +25,12 @@
   <script src="../public/js/dashboard-logic.js"></script>
   <script src="../public/js/sample-data.js"></script>
   <script src="../public/js/dashboard.js"></script>
+  <script src="../public/js/auth-validation.js"></script>
+  <script src="../public/js/password-toggle.js"></script>
+  <script src="../public/js/auth-forms.js"></script>
   <script src="test-helpers.js"></script>
   <script src="dashboard-logic.test.js"></script>
+  <script src="auth.test.js"></script>
   <script>TestKit.run(document.getElementById('output'));</script>
 </body>
 </html>
