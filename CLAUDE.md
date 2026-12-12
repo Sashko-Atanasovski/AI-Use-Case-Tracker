@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 AI Use-Case Tracker: a web app where employees log how they use AI at work and a manager reviews them. The dashboard shows weekly hours saved by AI, by tool and by department. Backend is Supabase (Auth + Postgres with RLS). Hosting is Netlify, which auto-deploys from `main`. The full brief is `../AI_Use-Case_Tracker_Project_Spec_2026-12-08_08-54-09.pdf`, one level above this repo.
 
-Current state: no application code yet. The repo holds only the `/spec` command and the spec template.
+Current state: no application code yet. The repo holds only the `/spec` skill and the spec template.
 
 ## Rules (from the user; these override the course brief)
 
@@ -18,7 +18,7 @@ Current state: no application code yet. The repo holds only the `/spec` command 
 
 ## Spec workflow
 
-- `/spec <short feature hint>` ([.claude/commands/spec.md](.claude/commands/spec.md)) creates `_spec/{feature-name}.md` from [_spec/template.md](_spec/template.md) on a new branch `claude/feature/{feature-name}` cut from `origin/main`, then commits and pushes only that file. Its reply is only the spec path, branch and file name, not the spec content.
+- `/spec <short feature hint>` ([.claude/skills/spec/SKILL.md](.claude/skills/spec/SKILL.md)) creates `_spec/{feature-name}.md` from [_spec/template.md](_spec/template.md) on a new branch `claude/feature/{feature-name}` cut from `origin/main`, then commits and pushes only that file. Its reply is only the spec path, branch and file name, not the spec content.
 - Feature names are lowercase kebab-case, roughly 2–5 words.
 - Before implementing a feature, read its spec in `_spec/`. Each spec puts its tests in `./tests/`. No test runner has been chosen yet: ask before adding one that needs a build tool or npm.
 
