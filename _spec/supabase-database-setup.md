@@ -135,4 +135,4 @@ Create a test file(s) in the ./tests folder for the new feature and create meani
 - A manager can read all use cases and change `status` and `manager_comment`.
 - A user cannot change their own `role`; a new sign-up always gets `employee`.
 - Invalid `ai_tool`, `status` or negative hours are rejected.
-- A logged-in user can read `departments`; a logged-out request gets no rows.
+- A logged-in user can read `departments`; a logged-out request is refused (the anon role has no table privileges).

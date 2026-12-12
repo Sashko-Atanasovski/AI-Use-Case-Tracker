@@ -1,7 +1,7 @@
 -- Tests for supabase-database-setup (see _spec/supabase-database-setup.md, Testing Guidelines).
 --
 -- HOW TO RUN
---   1. Apply the three files in supabase/migrations/ first, in timestamp order.
+--   1. Apply the files in supabase/migrations/ first, in timestamp order.
 --   2. Supabase dashboard → SQL editor → paste this whole file → Run (with nothing selected).
 --      If the editor warns about destructive statements, confirm: it only deletes the
 --      temporary test users and department that this script creates.
@@ -32,14 +32,33 @@ begin
     true);
 end $$;
 
--- The statement must fail with this SQLSTATE (42501 = permission / RLS, 23514 = check, 23502 = not null).
+-- The statement must fail with this SQLSTATE (42501 = RLS / trigger, 23514 = check, 23502 = not null).
+-- A missing table privilege ("permission denied for table") never counts: it would hide whether
+-- the rule under test (RLS policy, trigger, constraint) works.
 create function public._test_raises(p_name text, p_sql text, p_state text)
 returns void language plpgsql as $$
 begin
   begin
     execute p_sql;
   exception when others then
-    perform public._test_log(p_name, sqlstate = p_state, sqlstate || ': ' || sqlerrm);
+    perform public._test_log(p_name,
+      sqlstate = p_state and sqlerrm not like 'permission denied for table%',
+      sqlstate || ': ' || sqlerrm);
+    return;
+  end;
+  perform public._test_log(p_name, false, 'no error: the statement was allowed');
+end $$;
+
+-- The role must have no table privilege for this statement at all (refused before RLS).
+create function public._test_no_access(p_name text, p_sql text)
+returns void language plpgsql as $$
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    perform public._test_log(p_name,
+      sqlstate = '42501' and sqlerrm like 'permission denied for table%',
+      sqlstate || ': ' || sqlerrm);
     return;
   end;
   perform public._test_log(p_name, false, 'no error: the statement was allowed');
@@ -194,8 +213,8 @@ select public._test_raises('missing problem is rejected',
 select public._test_equals('logged-in user can read departments',
   $q$select count(*) from public.departments where id = 'd0000000-0000-4000-8000-0000000000d1'$q$, '1');
 
-select public._test_raises('logged-in user cannot create departments',
-  $q$insert into public.departments (name) values ('Not allowed')$q$, '42501');
+select public._test_no_access('logged-in user cannot create departments',
+  $q$insert into public.departments (name) values ('Not allowed')$q$);
 
 -- ---------------------------------------------------------------------------
 -- Employee B
@@ -276,18 +295,18 @@ reset role;
 select set_config('request.jwt.claims', '{"role": "anon"}', true);
 set local role anon;
 
-select public._test_equals('logged out: departments returns no rows',
-  $q$select count(*) from public.departments$q$, '0');
+select public._test_no_access('logged out: cannot read departments',
+  $q$select count(*) from public.departments$q$);
 
-select public._test_equals('logged out: profiles returns no rows',
-  $q$select count(*) from public.profiles$q$, '0');
+select public._test_no_access('logged out: cannot read profiles',
+  $q$select count(*) from public.profiles$q$);
 
-select public._test_equals('logged out: use_cases returns no rows',
-  $q$select count(*) from public.use_cases$q$, '0');
+select public._test_no_access('logged out: cannot read use_cases',
+  $q$select count(*) from public.use_cases$q$);
 
-select public._test_raises('logged out: cannot create use cases',
+select public._test_no_access('logged out: cannot create use cases',
   $q$insert into public.use_cases (user_id, title, problem, ai_tool, department_id)
-     values ('a0000000-0000-4000-8000-0000000000a1', 'x', 'x', 'Claude', 'd0000000-0000-4000-8000-0000000000d1')$q$, '42501');
+     values ('a0000000-0000-4000-8000-0000000000a1', 'x', 'x', 'Claude', 'd0000000-0000-4000-8000-0000000000d1')$q$);
 
 -- ---------------------------------------------------------------------------
 -- Clean up (as postgres) and show the results
@@ -306,6 +325,7 @@ delete from public.departments where id = 'd0000000-0000-4000-8000-0000000000d1'
 drop function public._test_equals(text, text, text);
 drop function public._test_rowcount(text, text, int);
 drop function public._test_raises(text, text, text);
+drop function public._test_no_access(text, text);
 drop function public._test_log(text, boolean, text);
 
 with entries as (
