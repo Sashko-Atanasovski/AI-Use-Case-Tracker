@@ -1,0 +1,3 @@
+# Netlify serves the plain HTML/CSS/JS in public/ as-is. There is no build command.
+[build]
+  publish = "public"

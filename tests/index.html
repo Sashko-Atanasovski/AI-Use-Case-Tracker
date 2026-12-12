@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tests · dashboard-landing-page</title>
+  <link rel="stylesheet" href="../public/css/styles.css">
+  <style>
+    .test-page { max-width: 960px; margin: 0 auto; padding: 32px 16px; display: flex; flex-direction: column; gap: 16px; }
+    .results { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px;
+      font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+    .results li { padding: 8px 12px; border-radius: 8px; background: var(--color-surface); white-space: pre-wrap; }
+    .pass { color: var(--color-primary); }
+    .fail { color: var(--color-error); }
+    .summary { font-weight: 700; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <main class="test-page">
+    <h1>dashboard-landing-page tests</h1>
+    <p class="lead">Open this file in a browser. No install or build needed.</p>
+    <div id="output"></div>
+  </main>
+
+  <script src="../public/js/dashboard-logic.js"></script>
+  <script src="../public/js/sample-data.js"></script>
+  <script src="../public/js/dashboard.js"></script>
+  <script src="test-helpers.js"></script>
+  <script src="dashboard-logic.test.js"></script>
+  <script>TestKit.run(document.getElementById('output'));</script>
+</body>
+</html>
