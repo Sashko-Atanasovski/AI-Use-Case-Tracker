@@ -683,3 +683,153 @@ h1 {
 @media (min-width: 1024px) {
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ---- login-register-authentication ----------------------------------------- */
+
+/* The hidden attribute wins over display rules (nav links, buttons, cards). */
+[hidden] {
+  display: none !important;
+}
+
+.btn-secondary {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.btn-secondary:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+/* Header items wrap onto a second line on narrow screens instead of scrolling. */
+.nav {
+  flex-wrap: wrap;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.nav-links {
+  flex-wrap: wrap;
+}
+
+.nav-links--app {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.nav--app .nav-link:not([aria-current]) {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.nav--app .nav-link:not([aria-current]):hover {
+  color: var(--color-text);
+}
+
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.role-badge--manager {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.user-name {
+  max-width: 180px;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* Empty until the session check fills them in. */
+.role-badge:empty,
+.user-name:empty {
+  display: none;
+}
+
+.page-loading {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 16px;
+  color: var(--color-text-muted);
+}
+
+.coming-soon {
+  gap: 8px;
+}
+
+.coming-soon-text {
+  max-width: 640px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+}
+
+/* Demo account box on the login page (grading requirement). */
+.demo-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-left: 4px solid var(--color-accent);
+  border-radius: 8px;
+  background: var(--color-surface-2);
+}
+
+.demo-title {
+  font-size: 16px;
+}
+
+.demo-text {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.demo-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.demo-row dt {
+  min-width: 72px;
+  color: var(--color-text-muted);
+}
+
+.demo-row dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.demo-row code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--color-text);
+  user-select: all;
+}
+
+@media (min-width: 640px) {
+  .page-loading { padding: 48px 24px; }
+}

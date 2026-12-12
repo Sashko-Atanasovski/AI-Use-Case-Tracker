@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-auth="guest">
   <header class="site-header">
     <nav class="nav" aria-label="Main">
       <a class="brand" href="index.html">
@@ -81,7 +81,12 @@
     AI Use-Case Tracker · <a href="https://github.com/Sashko-Atanasovski/AI-Use-Case-Tracker" target="_blank" rel="noopener">Source on GitHub</a>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
   <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth-errors.js"></script>
+  <script src="js/auth-service.js"></script>
+  <script src="js/page-guard.js"></script>
   <script src="js/auth-validation.js"></script>
   <script src="js/password-toggle.js"></script>
   <script src="js/auth-forms.js"></script>

@@ -1,30 +1,44 @@
-// Wires the login and register forms: validation messages and loading state.
+// Wires the login and register forms: validation messages, loading state, and the
+// Supabase sign-in / sign-up with the redirect to the employee or manager landing page.
 // Exposed as window.AuthForms. Starts on its own for every <form data-auth-form="login|register">.
-//
-// FORMS ONLY for now: sign-in and sign-up are stubs (see "stubs" below).
-// The Supabase feature replaces them, and adds the redirect to the employee or manager page.
 (function () {
   'use strict';
 
   var V = window.AuthValidation;
+  var S = window.AuthService;
+  var E = window.AuthErrors;
 
-  // ---- stubs (TODO: Supabase) -------------------------------------------------
+  var CHECK_EMAIL = 'Account created. Check your email to confirm your account, then log in.';
 
-  function delay(ms, value) {
-    return new Promise(function (resolve) { setTimeout(function () { resolve(value); }, ms); });
+  // ---- Supabase calls -----------------------------------------------------------
+  // env = { service, navigate }. Resolving { redirecting: true } keeps the button busy.
+
+  // Signs in, reads the role from the user's profile, then goes to that role's landing page.
+  function submitLogin(values, env) {
+    return env.service.signIn(values.email, values.password)
+      .then(function (data) {
+        return env.service.getProfile(data.user.id).catch(function (err) {
+          // Signed in but no readable profile: don't leave a half-logged-in session behind.
+          return env.service.signOut().catch(function () {}).then(function () { throw err; });
+        });
+      })
+      .then(function (profile) {
+        env.navigate(S.landingPageFor(profile.role));
+        return { redirecting: true };
+      });
   }
 
-  // TODO: Supabase: supabase.auth.signInWithPassword({ email, password }), then go to the
-  // employee or manager landing page, depending on the profile's role.
-  function submitLogin() {
-    return delay(600, { message: 'Logging in isn’t connected yet. It will work once the database is added.' });
-  }
-
-  // TODO: Supabase: supabase.auth.signUp({ email, password, options: { data: { full_name } } }).
-  // No department at sign-up: the profile's department_id stays null.
-  // Never send a role: the database always creates the profile as 'employee'.
-  function submitRegister() {
-    return delay(600, { message: 'Creating accounts isn’t connected yet. It will work once the database is added.' });
+  // Sends name, email and password only. The database creates the profile as 'employee'.
+  // With email confirmation off, Supabase returns a session and the user goes straight in.
+  function submitRegister(values, env) {
+    return env.service.signUp(values.email, values.password, values.fullName)
+      .then(function (data) {
+        if (data && data.session) {
+          env.navigate(S.PAGES.employee);
+          return { redirecting: true };
+        }
+        return { message: CHECK_EMAIL };
+      });
   }
 
   var KINDS = {
@@ -44,13 +58,26 @@
 
   // ---- controller ---------------------------------------------------------------
 
-  // deps (optional, for tests): { submit(values) -> Promise }
+  // deps (all optional, for tests):
+  //   submit(values) -> Promise   replaces the Supabase call entirely
+  //   service                     an AuthService (null = not configured); default from js/config.js
+  //   navigate(url)               default: location.replace
   function init(form, kind, deps) {
     var config = KINDS[kind];
     if (!config) throw new Error('Unknown auth form: ' + kind);
     deps = deps || {};
 
-    var submitFn = deps.submit || config.submit;
+    var env = null;
+    var submitFn = deps.submit;
+    if (!submitFn) {
+      env = {
+        service: 'service' in deps ? deps.service : S.fromConfig(),
+        navigate: deps.navigate || function (url) { window.location.replace(url); }
+      };
+      submitFn = function (values) { return config.submit(values, env); };
+    }
+    var notConfigured = Boolean(env && !env.service);
+
     var button = form.querySelector('[type="submit"]');
     var idleLabel = button.textContent;
     var busy = false;
@@ -158,6 +185,10 @@
     // Returns a Promise that settles when the form is idle again (used by tests).
     function submit() {
       if (busy) return Promise.resolve();
+      if (notConfigured) {
+        showAlert('error', E.MESSAGES.notConfigured);
+        return Promise.resolve();
+      }
       hideAlert();
 
       var values = readValues();
@@ -180,12 +211,15 @@
       }
       return request
         .then(function (result) {
+          if (result && result.redirecting) return true; // stay busy while the next page loads
           if (result && result.message) showAlert('info', result.message);
+          return false;
         }, function (err) {
           if (window.console) console.error('Auth request failed:', err);
           showAlert('error', (err && err.userMessage) || GENERIC_ERROR);
+          return false;
         })
-        .then(function () { setBusy(false); });
+        .then(function (redirecting) { if (!redirecting) setBusy(false); });
     }
 
     form.addEventListener('submit', function (event) {
@@ -194,6 +228,16 @@
     });
     form.addEventListener('input', recheck);
     form.addEventListener('change', recheck);
+
+    // Not configured: say so right away and block submit.
+    if (notConfigured) {
+      showAlert('error', E.MESSAGES.notConfigured);
+      button.disabled = true;
+    } else if (kind === 'login' && !deps.submit && !('service' in deps)) {
+      // A one-time notice from another page (e.g. the profile couldn't be loaded).
+      var notice = S.takeNotice();
+      if (notice) showAlert('error', notice);
+    }
 
     return { submit: submit };
   }
