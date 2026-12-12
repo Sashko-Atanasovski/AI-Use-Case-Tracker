@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register · AI Use-Case Tracker</title>
+  <meta name="description" content="Create an account to log how you use AI at work.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav" aria-label="Main">
+      <a class="brand" href="index.html">
+        <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+          <rect class="logo-bg" width="28" height="28" rx="8"></rect>
+          <path class="logo-line" d="M8 18l4-8 4 6 4-4"></path>
+        </svg>
+        <span>AI Use-Case Tracker</span>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link nav-link--secondary" href="index.html">Dashboard</a>
+        <a class="btn btn-primary" href="login.html">Log in</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="page auth-page">
+    <div class="card auth-card">
+      <div class="auth-head">
+        <h1>Create account</h1>
+        <p class="lead">Register to log how you use AI at work.</p>
+      </div>
+
+      <form class="auth-form" data-auth-form="register" novalidate>
+        <div class="form-alert" hidden></div>
+
+        <div class="field">
+          <label class="label" for="register-name">Full name</label>
+          <input class="input" id="register-name" name="fullName" type="text" autocomplete="name" required>
+        </div>
+
+        <div class="field">
+          <label class="label" for="register-email">Email</label>
+          <input class="input" id="register-email" name="email" type="email" autocomplete="email" inputmode="email" required>
+        </div>
+
+        <div class="field">
+          <label class="label" for="register-department">Department</label>
+          <select class="input select" id="register-department" name="departmentId" required>
+            <option value="">Loading departments…</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="register-password">Password</label>
+          <div class="password-field">
+            <input class="input" id="register-password" name="password" type="password" autocomplete="new-password" minlength="6" required aria-describedby="register-password-hint" data-hint-id="register-password-hint">
+            <button class="password-toggle" type="button" aria-controls="register-password" aria-pressed="false" aria-label="Show password">
+              <svg class="icon-eye" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="icon-eye-off" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.9M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>
+            </button>
+          </div>
+          <p class="field-hint" id="register-password-hint">At least 6 characters.</p>
+        </div>
+
+        <div class="field">
+          <label class="label" for="register-confirm">Confirm password</label>
+          <div class="password-field">
+            <input class="input" id="register-confirm" name="confirmPassword" type="password" autocomplete="new-password" required>
+            <button class="password-toggle" type="button" aria-controls="register-confirm" aria-pressed="false" aria-label="Show password">
+              <svg class="icon-eye" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="icon-eye-off" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.9M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block" type="submit" data-busy-label="Creating account…">Create account</button>
+      </form>
+
+      <p class="auth-switch">Already have an account? <a href="login.html">Log in</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    AI Use-Case Tracker · <a href="https://github.com/Sashko-Atanasovski/AI-Use-Case-Tracker" target="_blank" rel="noopener">Source on GitHub</a>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth-validation.js"></script>
+  <script src="js/password-toggle.js"></script>
+  <script src="js/auth-forms.js"></script>
+</body>
+</html>
