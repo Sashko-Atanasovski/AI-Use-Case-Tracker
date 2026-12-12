@@ -43,7 +43,6 @@
     '<form>' +
     '<div class="field"><input id="r-name" name="fullName"></div>' +
     '<div class="field"><input id="r-email" name="email" type="email"></div>' +
-    '<div class="field"><select id="r-dept" name="departmentId"><option value="">…</option></select></div>' +
     '<div class="field"><input id="r-password" name="password" type="password"></div>' +
     '<div class="field"><input id="r-confirm" name="confirmPassword" type="password"></div>' +
     '<button type="submit">Create account</button>' +
@@ -62,8 +61,6 @@
     };
     return stub;
   }
-
-  var DEPARTMENTS = function () { return Promise.resolve([{ id: 'd1', name: 'Sales' }, { id: 'd2', name: 'Finance' }]); };
 
   // ---- eye toggle ---------------------------------------------------------------
 
@@ -142,11 +139,10 @@
   });
 
   test('register validation: blank name, short password, mismatched confirm', function () {
-    var ok = { fullName: 'Ana', email: 'ana@co.com', departmentId: 'd1', password: 'abcdef', confirmPassword: 'abcdef' };
+    var ok = { fullName: 'Ana', email: 'ana@co.com', password: 'abcdef', confirmPassword: 'abcdef' };
     assertEqual(V.validateRegister(ok), {}, 'valid input gives no errors');
 
     assertEqual(V.validateRegister(Object.assign({}, ok, { fullName: '   ' })).fullName, 'Enter your full name.');
-    assertEqual(V.validateRegister(Object.assign({}, ok, { departmentId: '' })).departmentId, 'Choose your department.');
     assertEqual(V.validateRegister(Object.assign({}, ok, { password: 'abcde', confirmPassword: 'abcde' })).password,
       'Use at least 6 characters.');
     assertEqual(V.validateRegister(Object.assign({}, ok, { confirmPassword: 'abcdeX' })).confirmPassword,
@@ -155,7 +151,7 @@
 
   test('emails are trimmed and lowercased; passwords are not trimmed', function () {
     assertEqual(V.normalizeEmail('  A@B.com '), 'a@b.com');
-    var errors = V.validateRegister({ fullName: 'A', email: 'a@b.co', departmentId: 'd', password: ' 12345', confirmPassword: '12345' });
+    var errors = V.validateRegister({ fullName: 'A', email: 'a@b.co', password: ' 12345', confirmPassword: '12345' });
     assertEqual(errors.confirmPassword, 'The passwords don’t match.', 'leading space counts');
   });
 
@@ -229,48 +225,19 @@
     }).then(function () { cleanup(wrap); }, function (e) { console.error = original; cleanup(wrap); throw e; });
   });
 
-  test('register: departments load into the dropdown and are sent with the form', function () {
+  test('register: sends name, email and password only (no department, role or confirm)', function () {
     var wrap = mount(REGISTER_FORM);
     var form = wrap.querySelector('form');
     var stub = deferredSubmit();
-    var ctl = AuthForms.init(form, 'register', { submit: stub.fn, loadDepartments: DEPARTMENTS });
-    var select = form.elements.departmentId;
-    assert(select.disabled, 'disabled while loading');
+    var ctl = AuthForms.init(form, 'register', { submit: stub.fn });
+    fill(form, { fullName: '  Ana Petrova ', email: 'ANA@co.com', password: 'abcdef', confirmPassword: 'abcdef' });
 
-    return ctl.departmentsReady.then(function () {
-      assert(!select.disabled, 'enabled after loading');
-      assertEqual(Array.prototype.map.call(select.options, function (o) { return o.textContent; }),
-        ['Choose a department', 'Sales', 'Finance']);
-      fill(form, { fullName: '  Ana Petrova ', email: 'ANA@co.com', departmentId: 'd2', password: 'abcdef', confirmPassword: 'abcdef' });
-      ctl.submit();
-      assertEqual(stub.calls[0], { email: 'ana@co.com', password: 'abcdef', fullName: 'Ana Petrova', departmentId: 'd2' });
-      assert(!('role' in stub.calls[0]), 'never sends a role');
-      assert(!('confirmPassword' in stub.calls[0]), 'confirm password is not sent');
+    var done = ctl.submit();
+    return Promise.resolve().then(function () {
+      assertEqual(stub.calls.length, 1, 'called once');
+      assertEqual(stub.calls[0], { email: 'ana@co.com', password: 'abcdef', fullName: 'Ana Petrova' });
       stub.resolve();
+      return done;
     }).then(function () { cleanup(wrap); }, function (e) { cleanup(wrap); throw e; });
-  });
-
-  test('register: departments fail to load -> error option, submit blocked', function () {
-    var wrap = mount(REGISTER_FORM);
-    var form = wrap.querySelector('form');
-    var stub = deferredSubmit();
-    var original = console.error;
-    console.error = function () {};
-    var ctl = AuthForms.init(form, 'register', {
-      submit: stub.fn,
-      loadDepartments: function () { return Promise.reject(new Error('offline')); }
-    });
-    return ctl.departmentsReady.then(function () {
-      console.error = original;
-      var select = form.elements.departmentId;
-      assertEqual(select.options[0].textContent, 'Couldn’t load departments');
-      assert(select.disabled, 'stays disabled');
-      fill(form, { fullName: 'Ana', email: 'ana@co.com', password: 'abcdef', confirmPassword: 'abcdef' });
-      return ctl.submit();
-    }).then(function () {
-      assertEqual(stub.calls.length, 0, 'submit blocked');
-      assertEqual(document.getElementById('r-dept-error').textContent,
-        'Departments couldn’t be loaded. Reload the page to try again.');
-    }).then(function () { cleanup(wrap); }, function (e) { console.error = original; cleanup(wrap); throw e; });
   });
 })();
