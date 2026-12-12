@@ -1,4 +1,5 @@
 ---
+name: spec
 description: Create a feature specification in _spec/ on a new feature branch from a short feature hint
 argument-hint: <short feature description>
 allowed-tools: Read, Write, Glob, Grep, Bash(git:*)
