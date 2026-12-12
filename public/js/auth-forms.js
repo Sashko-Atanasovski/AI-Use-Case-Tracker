@@ -1,7 +1,7 @@
-// Wires the login and register forms: validation messages, loading state, department list.
+// Wires the login and register forms: validation messages and loading state.
 // Exposed as window.AuthForms. Starts on its own for every <form data-auth-form="login|register">.
 //
-// FORMS ONLY for now: sign-in, sign-up and the department list are stubs (see "stubs" below).
+// FORMS ONLY for now: sign-in and sign-up are stubs (see "stubs" below).
 // The Supabase feature replaces them, and adds the redirect to the employee or manager page.
 (function () {
   'use strict';
@@ -10,21 +10,8 @@
 
   // ---- stubs (TODO: Supabase) -------------------------------------------------
 
-  // Same department names as the dashboard sample data. Later: select id, name from departments.
-  var SAMPLE_DEPARTMENTS = [
-    { id: 'customer-support', name: 'Customer Support' },
-    { id: 'engineering', name: 'Engineering' },
-    { id: 'finance', name: 'Finance' },
-    { id: 'marketing', name: 'Marketing' }
-  ];
-
   function delay(ms, value) {
     return new Promise(function (resolve) { setTimeout(function () { resolve(value); }, ms); });
-  }
-
-  // TODO: Supabase: supabase.from('departments').select('id, name').order('name')
-  function loadDepartments() {
-    return delay(300, SAMPLE_DEPARTMENTS.slice());
   }
 
   // TODO: Supabase: supabase.auth.signInWithPassword({ email, password }), then go to the
@@ -33,7 +20,8 @@
     return delay(600, { message: 'Logging in isn’t connected yet. It will work once the database is added.' });
   }
 
-  // TODO: Supabase: supabase.auth.signUp({ email, password, options: { data: { full_name, department_id } } }).
+  // TODO: Supabase: supabase.auth.signUp({ email, password, options: { data: { full_name } } }).
+  // No department at sign-up: the profile's department_id stays null.
   // Never send a role: the database always creates the profile as 'employee'.
   function submitRegister() {
     return delay(600, { message: 'Creating accounts isn’t connected yet. It will work once the database is added.' });
@@ -46,32 +34,17 @@
       submit: submitLogin
     },
     register: {
-      fields: ['fullName', 'email', 'departmentId', 'password', 'confirmPassword'],
+      fields: ['fullName', 'email', 'password', 'confirmPassword'],
       validate: V.validateRegister,
       submit: submitRegister
     }
   };
 
   var GENERIC_ERROR = 'Something went wrong. Check your connection and try again.';
-  var DEPARTMENTS_FAILED = 'Departments couldn’t be loaded. Reload the page to try again.';
-
-  // ---- small DOM helpers --------------------------------------------------------
-
-  function option(value, text) {
-    var node = document.createElement('option');
-    node.value = value;
-    node.textContent = text;
-    return node;
-  }
-
-  function setOptions(select, options) {
-    while (select.firstChild) select.removeChild(select.firstChild);
-    options.forEach(function (o) { select.appendChild(o); });
-  }
 
   // ---- controller ---------------------------------------------------------------
 
-  // deps (all optional, for tests): { submit(values) -> Promise, loadDepartments() -> Promise }
+  // deps (optional, for tests): { submit(values) -> Promise }
   function init(form, kind, deps) {
     var config = KINDS[kind];
     if (!config) throw new Error('Unknown auth form: ' + kind);
@@ -81,7 +54,6 @@
     var button = form.querySelector('[type="submit"]');
     var idleLabel = button.textContent;
     var busy = false;
-    var departmentsFailed = false;
 
     form.setAttribute('novalidate', '');
 
@@ -106,17 +78,8 @@
     // Values as they would be sent: email normalized, name trimmed, passwords untouched.
     function cleanValues(values) {
       var clean = { email: V.normalizeEmail(values.email), password: values.password };
-      if (kind === 'register') {
-        clean.fullName = values.fullName.trim();
-        clean.departmentId = values.departmentId;
-      }
+      if (kind === 'register') clean.fullName = values.fullName.trim();
       return clean;
-    }
-
-    function errorsFor(values) {
-      var errors = config.validate(values);
-      if (departmentsFailed && errors.departmentId) errors.departmentId = DEPARTMENTS_FAILED;
-      return errors;
     }
 
     // ---- field errors ----
@@ -161,7 +124,7 @@
 
     // While typing, only clear errors that are fixed; new errors wait for the next submit.
     function recheck() {
-      var errors = errorsFor(readValues());
+      var errors = config.validate(readValues());
       config.fields.forEach(function (name) {
         var input = field(name);
         if (input && input.getAttribute('aria-invalid') === 'true' && !errors[name]) clearFieldError(input);
@@ -190,36 +153,6 @@
       else form.removeAttribute('aria-busy');
     }
 
-    // ---- departments ----
-
-    function loadDepartmentList() {
-      var select = field('departmentId');
-      if (!select) return Promise.resolve();
-      var loader = deps.loadDepartments || loadDepartments;
-
-      select.disabled = true;
-      setOptions(select, [option('', 'Loading departments…')]);
-
-      return Promise.resolve()
-        .then(function () { return loader(); })
-        .then(function (list) {
-          list = list || [];
-          if (list.length === 0) {
-            departmentsFailed = true;
-            setOptions(select, [option('', 'No departments available')]);
-            return;
-          }
-          setOptions(select, [option('', 'Choose a department')].concat(
-            list.map(function (d) { return option(d.id, d.name); })
-          ));
-          select.disabled = false;
-        }, function (err) {
-          if (window.console) console.error('Departments failed to load:', err);
-          departmentsFailed = true;
-          setOptions(select, [option('', 'Couldn’t load departments')]);
-        });
-    }
-
     // ---- submit ----
 
     // Returns a Promise that settles when the form is idle again (used by tests).
@@ -228,7 +161,7 @@
       hideAlert();
 
       var values = readValues();
-      var errors = errorsFor(values);
+      var errors = config.validate(values);
       showErrors(errors);
 
       var firstInvalid = config.fields.filter(function (name) { return errors[name]; })[0];
@@ -262,13 +195,10 @@
     form.addEventListener('input', recheck);
     form.addEventListener('change', recheck);
 
-    return {
-      submit: submit,
-      departmentsReady: loadDepartmentList()
-    };
+    return { submit: submit };
   }
 
-  window.AuthForms = { init: init, SAMPLE_DEPARTMENTS: SAMPLE_DEPARTMENTS };
+  window.AuthForms = { init: init };
 
   document.addEventListener('DOMContentLoaded', function () {
     var forms = document.querySelectorAll('form[data-auth-form]');

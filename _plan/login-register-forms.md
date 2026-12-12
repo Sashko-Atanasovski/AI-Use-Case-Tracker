@@ -10,7 +10,10 @@ User decisions (2026-12-12):
 - **After login**, users go to an employee or manager landing page, depending on role. This comes later with the real auth, so there's no redirect now.
 - **Demo manager box** on the login page: later.
 
-So this feature covers the UI, client-side validation, the eye toggle and tests. The spec requirements that need Supabase (requirements 7, 8, 9, 11, 12, and loading departments from the DB) are deferred. I'll add a short "Decisions (2026-12-12)" note under Open Questions in the spec to say so.
+User decision (2026-12-13):
+- **No department on the register form.** Sign-up sends only `full_name`, so the profile's `department_id` stays null. The database already allows this: the column is nullable, and the sign-up trigger stores null when no department is sent. This change is on `claude/feature/remove-register-department`, cut from `origin/main` after the original branch was merged.
+
+So this feature covers the UI, client-side validation, the eye toggle and tests. The spec requirements that need Supabase (requirements 6, 7, 8, 10 and 11) are deferred. The spec's "Decisions" notes under Open Questions say so.
 
 ## Branch base (first step)
 
@@ -32,7 +35,7 @@ Nothing gets committed (saved rule: the user runs `/commit`).
 
 ```
 public/login.html               email, password (+ eye), "Log in", link to register
-public/register.html            full name, email, department, password (+ eye), confirm (+ eye), "Create account", link to login
+public/register.html            full name, email, password (+ eye), confirm (+ eye), "Create account", link to login
 public/js/password-toggle.js    window.PasswordToggle
 public/js/auth-validation.js    window.AuthValidation (pure, no DOM)
 public/js/auth-forms.js         window.AuthForms (DOM wiring, stubs for later Supabase calls)
@@ -53,14 +56,14 @@ _spec/login-register-forms.md   + Decisions note (edit)
 ### 2. `auth-validation.js` (pure)
 - `normalizeEmail(s)` trims and lowercases. Passwords are never trimmed.
 - `isValidEmail(s)` uses a simple `x@y.z` check.
-- `validateLogin({email, password})` and `validateRegister({fullName, email, departmentId, password, confirmPassword})` return `{ fieldName: message }`, which is empty when valid. Rules: every field required, valid email, password ≥ 6 characters, confirm must match, full name not blank after trim.
+- `validateLogin({email, password})` and `validateRegister({fullName, email, password, confirmPassword})` return `{ fieldName: message }`, which is empty when valid. Rules: every field required, valid email, password ≥ 6 characters, confirm must match, full name not blank after trim.
 
 ### 3. `auth-forms.js`
 - Both forms use `novalidate`, so all messages come from our code and look the same in every browser.
 - On submit: validate, then put each error in `<p class="field-error" id="...-error">` under its field. Set `aria-invalid="true"` plus `aria-describedby`, and move focus to the first invalid field. Errors clear as the user fixes a field.
 - If the data is valid, the submit button is disabled and shows "Logging in…" / "Creating account…". It then calls a stub `submitLogin(values)` / `submitRegister(values)`, which resolves after a short delay. An info alert says *"Sign-in isn't connected yet. This will work once the database feature is added."* Then the button is enabled again. A clear `// TODO: Supabase` comment marks the stubs.
-- Departments: a stub `loadDepartments()` returns a Promise of sample departments (Customer Support, Engineering, Marketing, Finance, the same names as the dashboard sample data). Until it resolves, the dropdown shows "Loading departments…" and is disabled. If the load fails, the dropdown shows "Couldn't load departments" and submit is blocked. Later this becomes a `departments` select.
-- `AuthForms.init(form, kind, deps)` takes stubs that tests can replace.
+- Register sends `{ email, password, fullName }`: no department, no role, no confirm password. The later Supabase call is `signUp({ email, password, options: { data: { full_name } } })`.
+- `AuthForms.init(form, kind, deps)` takes a `submit` stub that tests can replace.
 - DOM changes use `textContent` / `createElement` only.
 
 ### 4. Pages
@@ -72,7 +75,7 @@ _spec/login-register-forms.md   + Decisions note (edit)
 
 ### 5. CSS (appended, variables only, no new colour literals)
 - `.auth-card`: max-width about 420px, centered, full width on phones.
-- `.field`, `.label`, `.input`, `.select`: background `--color-surface-2`, 1px `--color-border` border, `--color-primary` outline on focus, at least 44px tall. Invalid fields get a `--color-error` border, and `.field-error` uses `--color-error`.
+- `.field`, `.label`, `.input` (plus `.select`, which this form no longer uses; it stays for later forms with dropdowns): background `--color-surface-2`, 1px `--color-border` border, `--color-primary` outline on focus, at least 44px tall. Invalid fields get a `--color-error` border, and `.field-error` uses `--color-error`.
 - `.password-field`: relative positioning; the input gets right padding for the button. `.password-toggle` is a 44×44 transparent button at the right, `--color-text-muted`, turning `--color-text` on hover/focus.
 - `.form-alert` (error, `--color-error`) and `.form-alert--info` (`--color-surface-2` background, `--color-accent` left border).
 - `.btn[disabled]` gets a dimmed look.
@@ -84,7 +87,7 @@ _spec/login-register-forms.md   + Decisions note (edit)
 - Validation: an empty field, a bad email, a 5-character password and a confirm mismatch each give the right message. Valid input gives `{}`.
 - `normalizeEmail("  A@B.com ")` → `"a@b.com"`, and the password with its spaces is passed on unchanged.
 - Form wiring (fixture form plus stub deps): an invalid submit doesn't call the stub and focuses the first invalid field. A valid submit calls the stub once with normalized values. The button is disabled while the call runs and enabled again afterwards, also when the stub rejects (then the error alert shows).
-- Departments stub rejects: the error option shows and submit is blocked.
+- Register: a valid submit sends only `{ email, password, fullName }` (normalized), with no department, role or confirm password.
 
 ## Verification
 1. Open `tests/index.html`: all dashboard and auth tests pass.
@@ -94,4 +97,4 @@ _spec/login-register-forms.md   + Decisions note (edit)
    - The links between the two pages, and from the dashboard's "Log in" button, work.
 3. DevTools at 360, 768 and 1280 px: card centered, no horizontal scroll, tap targets ≥ 44px.
 4. Search the new CSS/JS for colour literals outside `:root` (expect none).
-5. `git status`: changes on `claude/feature/login-register-forms` only, nothing committed.
+5. `git status`: changes on the feature branch only (`claude/feature/remove-register-department` for the department removal), nothing committed.
