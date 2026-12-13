@@ -10,10 +10,10 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-auth="optional">
   <header class="site-header">
     <nav class="nav" aria-label="Main">
-      <a class="brand" href="/">
+      <a class="brand" href="index.html">
         <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
           <rect class="logo-bg" width="28" height="28" rx="8"></rect>
           <path class="logo-line" d="M8 18l4-8 4 6 4-4"></path>
@@ -21,8 +21,11 @@
         <span>AI Use-Case Tracker</span>
       </a>
       <div class="nav-links">
-        <a class="nav-link nav-link--secondary" href="/" aria-current="page">Dashboard</a>
-        <a class="btn btn-primary" href="/login.html">Log in</a>
+        <a class="nav-link nav-link--secondary" href="index.html" aria-current="page">Dashboard</a>
+        <a class="nav-link" href="register.html" data-auth-when="out">Register</a>
+        <a class="btn btn-primary" href="login.html" data-auth-when="out">Log in</a>
+        <a class="btn btn-primary" href="my-use-cases.html" data-landing-link data-auth-when="in" hidden>My use cases</a>
+        <button class="btn btn-secondary" type="button" data-logout data-auth-when="in" hidden>Log out</button>
       </div>
     </nav>
   </header>
@@ -43,7 +46,12 @@
     AI Use-Case Tracker · <a href="https://github.com/Sashko-Atanasovski/AI-Use-Case-Tracker" target="_blank" rel="noopener">Source on GitHub</a>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
   <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth-errors.js"></script>
+  <script src="js/auth-service.js"></script>
+  <script src="js/page-guard.js"></script>
   <script src="js/dashboard-logic.js"></script>
   <script src="js/sample-data.js"></script>
   <script src="js/dashboard.js"></script>

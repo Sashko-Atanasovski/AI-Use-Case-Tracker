@@ -11,7 +11,12 @@ User decisions (2026-12-12):
 - **Demo manager box** on the login page: later.
 
 User decision (2026-12-13):
-- **No department on the register form.** Sign-up sends only `full_name`, so the profile's `department_id` stays null. The database already allows this: the column is nullable, and the sign-up trigger stores null when no department is sent. This change is on `claude/feature/remove-register-department`, cut from `origin/main` after the original branch was merged.
+- ~~**No department on the register form.**~~ Replaced later the same day (see the next decision). This was on `claude/feature/remove-register-department`.
+
+User decisions (2026-12-13, department dropdown):
+- **The register form has a required department dropdown again**, with Sales, Marketing, Finance, HR and IT.
+- **The options load from the `departments` table.** The register page is used while logged out, so a new migration, `supabase/migrations/20261213140000_departments_for_register.sql`, adds the five departments and lets `anon` read `departments` (read only; no access to `profiles` or `use_cases`).
+- **Branch:** `claude/feature/register-department-dropdown`, cut from `claude/feature/login-register-authentication` (which holds the real Supabase sign-up). Merge that one first.
 
 So this feature covers the UI, client-side validation, the eye toggle and tests. The spec requirements that need Supabase (requirements 6, 7, 8, 10 and 11) are deferred. The spec's "Decisions" notes under Open Questions say so.
 
@@ -56,14 +61,15 @@ _spec/login-register-forms.md   + Decisions note (edit)
 ### 2. `auth-validation.js` (pure)
 - `normalizeEmail(s)` trims and lowercases. Passwords are never trimmed.
 - `isValidEmail(s)` uses a simple `x@y.z` check.
-- `validateLogin({email, password})` and `validateRegister({fullName, email, password, confirmPassword})` return `{ fieldName: message }`, which is empty when valid. Rules: every field required, valid email, password ≥ 6 characters, confirm must match, full name not blank after trim.
+- `validateLogin({email, password})` and `validateRegister({fullName, email, departmentId, password, confirmPassword})` return `{ fieldName: message }`, which is empty when valid. Rules: every field required (department: "Choose your department."), valid email, password ≥ 6 characters, confirm must match, full name not blank after trim.
 
 ### 3. `auth-forms.js`
 - Both forms use `novalidate`, so all messages come from our code and look the same in every browser.
 - On submit: validate, then put each error in `<p class="field-error" id="...-error">` under its field. Set `aria-invalid="true"` plus `aria-describedby`, and move focus to the first invalid field. Errors clear as the user fixes a field.
 - If the data is valid, the submit button is disabled and shows "Logging in…" / "Creating account…". It then calls a stub `submitLogin(values)` / `submitRegister(values)`, which resolves after a short delay. An info alert says *"Sign-in isn't connected yet. This will work once the database feature is added."* Then the button is enabled again. A clear `// TODO: Supabase` comment marks the stubs.
-- Register sends `{ email, password, fullName }`: no department, no role, no confirm password. The later Supabase call is `signUp({ email, password, options: { data: { full_name } } })`.
-- `AuthForms.init(form, kind, deps)` takes a `submit` stub that tests can replace.
+- Register sends `{ email, password, fullName, departmentId }`: no role, no confirm password. The Supabase call (added in `login-register-authentication`) is `signUp({ email, password, options: { data: { full_name, department_id } } })`.
+- Departments: `AuthService.listDepartments()` runs `select id, name from departments order by name`. Until it resolves, the dropdown shows "Loading departments…" and is disabled. Then it shows "Choose a department" plus the list. A failed load shows "Couldn't load departments"; an empty list shows "No departments available". Both keep the dropdown disabled and block submit with "Departments couldn't be loaded. Reload the page to try again." When Supabase isn't configured, the dropdown shows the failed state at once.
+- `AuthForms.init(form, kind, deps)` takes `submit`, `service`, `navigate` and `loadDepartments`, which tests can replace. It returns `{ submit, departmentsReady }`.
 - DOM changes use `textContent` / `createElement` only.
 
 ### 4. Pages
@@ -75,7 +81,7 @@ _spec/login-register-forms.md   + Decisions note (edit)
 
 ### 5. CSS (appended, variables only, no new colour literals)
 - `.auth-card`: max-width about 420px, centered, full width on phones.
-- `.field`, `.label`, `.input` (plus `.select`, which this form no longer uses; it stays for later forms with dropdowns): background `--color-surface-2`, 1px `--color-border` border, `--color-primary` outline on focus, at least 44px tall. Invalid fields get a `--color-error` border, and `.field-error` uses `--color-error`.
+- `.field`, `.label`, `.input`, `.select` (the department dropdown): background `--color-surface-2`, 1px `--color-border` border, `--color-primary` outline on focus, at least 44px tall. Invalid fields get a `--color-error` border, and `.field-error` uses `--color-error`.
 - `.password-field`: relative positioning; the input gets right padding for the button. `.password-toggle` is a 44×44 transparent button at the right, `--color-text-muted`, turning `--color-text` on hover/focus.
 - `.form-alert` (error, `--color-error`) and `.form-alert--info` (`--color-surface-2` background, `--color-accent` left border).
 - `.btn[disabled]` gets a dimmed look.
@@ -87,7 +93,10 @@ _spec/login-register-forms.md   + Decisions note (edit)
 - Validation: an empty field, a bad email, a 5-character password and a confirm mismatch each give the right message. Valid input gives `{}`.
 - `normalizeEmail("  A@B.com ")` → `"a@b.com"`, and the password with its spaces is passed on unchanged.
 - Form wiring (fixture form plus stub deps): an invalid submit doesn't call the stub and focuses the first invalid field. A valid submit calls the stub once with normalized values. The button is disabled while the call runs and enabled again afterwards, also when the stub rejects (then the error alert shows).
-- Register: a valid submit sends only `{ email, password, fullName }` (normalized), with no department, role or confirm password.
+- Register: the departments load into the dropdown, and a valid submit sends `{ email, password, fullName, departmentId }` (normalized), with no role or confirm password.
+- Register: no department chosen gives "Choose your department." A failed load ("Couldn't load departments") and an empty list ("No departments available") both block submit.
+- `tests/auth-session.test.js`: `signUp` sends `{ full_name, department_id }`, and `listDepartments()` reads `departments` sorted by name.
+- `tests/supabase-database-setup.test.sql`: logged out, departments can be read (the five exist) but not created.
 
 ## Verification
 1. Open `tests/index.html`: all dashboard and auth tests pass.
@@ -97,4 +106,5 @@ _spec/login-register-forms.md   + Decisions note (edit)
    - The links between the two pages, and from the dashboard's "Log in" button, work.
 3. DevTools at 360, 768 and 1280 px: card centered, no horizontal scroll, tap targets ≥ 44px.
 4. Search the new CSS/JS for colour literals outside `:root` (expect none).
-5. `git status`: changes on the feature branch only (`claude/feature/remove-register-department` for the department removal), nothing committed.
+5. `git status`: changes on the feature branch only (`claude/feature/register-department-dropdown` for the department dropdown), nothing committed.
+6. Run `20261213140000_departments_for_register.sql` in the Supabase SQL editor. Then the register page lists Sales, Marketing, Finance, HR and IT, and a new user's profile gets the chosen department.

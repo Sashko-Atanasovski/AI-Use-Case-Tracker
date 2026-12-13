@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review · AI Use-Case Tracker</title>
+  <meta name="description" content="Review your team's AI use cases, set their status and leave comments.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<!-- Manager landing page. Design: canvas "AI Use-Case Tracker: main page designs", artboard
+     "Manager: Review queue (logged in)". Managers only: js/page-guard.js sends employees to
+     my-use-cases.html. RLS in the database is what protects the data. -->
+<body data-auth="manager">
+  <header class="site-header">
+    <nav class="nav nav--app" aria-label="Main">
+      <a class="brand" href="index.html">
+        <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+          <rect class="logo-bg" width="28" height="28" rx="8"></rect>
+          <path class="logo-line" d="M8 18l4-8 4 6 4-4"></path>
+        </svg>
+        <span>AI Use-Case Tracker</span>
+      </a>
+      <div class="nav-links nav-links--app">
+        <a class="nav-link" href="review.html" aria-current="page">Review</a>
+        <a class="nav-link" href="my-use-cases.html">My use cases</a>
+        <a class="nav-link" href="index.html">Dashboard</a>
+        <span class="role-badge" data-user-role></span>
+        <span class="user-name" data-user-name></span>
+        <button class="btn btn-secondary" type="button" data-logout>Log out</button>
+      </div>
+    </nav>
+  </header>
+
+  <p class="page-loading" data-auth-loading role="status">Loading…</p>
+
+  <main class="page" data-auth-content hidden>
+    <div class="intro">
+      <h1>Team AI use cases</h1>
+      <p class="lead">Everything your team has logged. Set a status and leave a comment for the author.</p>
+    </div>
+
+    <section class="card coming-soon" aria-labelledby="soon-title">
+      <h2 class="card-title" id="soon-title">Coming soon</h2>
+      <p class="coming-soon-text">Soon you can see every use case with its author here, filter by status and department, change the status and add a comment.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    AI Use-Case Tracker · <a href="https://github.com/Sashko-Atanasovski/AI-Use-Case-Tracker" target="_blank" rel="noopener">Source on GitHub</a>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth-errors.js"></script>
+  <script src="js/auth-service.js"></script>
+  <script src="js/page-guard.js"></script>
+</body>
+</html>

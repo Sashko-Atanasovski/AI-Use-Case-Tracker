@@ -9,7 +9,10 @@ Login and register forms let employees create an account and sign in to the AI U
 ## Functional Requirements
 
 1. A login form with email and password fields and a "Log in" submit button.
-2. A register form with full name, email, password and confirm password, plus a "Create account" submit button. There is no department field.
+2. A register form with full name, email, a department dropdown, password and confirm password, plus a "Create account" submit button.
+   - The department dropdown loads its options from the `departments` table in Supabase (Sales, Marketing, Finance, HR, IT), sorted by name. The values are not hard-coded in the page.
+   - Choosing a department is required.
+   - While loading it shows "Loading departments…" and is disabled. If loading fails it shows "Couldn't load departments"; if the table is empty it shows "No departments available". In both cases submit is blocked with a clear message.
 3. Users can switch between the login and register forms with a visible link (e.g. "Don't have an account? Register" / "Already have an account? Log in").
 4. Every password input (login password, register password, confirm password) has an eye toggle button inside or next to the field:
    - Clicking it switches the input between hidden (`type="password"`) and visible (`type="text"`).
@@ -23,7 +26,7 @@ Login and register forms let employees create an account and sign in to the AI U
    - Password must have at least 6 characters (Supabase default minimum).
    - Confirm password must match password.
    - Errors are shown next to the related field in plain language.
-6. On successful registration, a Supabase Auth user is created and a `profiles` row exists with `full_name` and role `employee`. Its `department_id` stays empty (null). The form never sends a `role` or a department.
+6. On successful registration, a Supabase Auth user is created and a `profiles` row exists with `full_name`, the chosen `department_id` and role `employee`. The form never sends a `role`.
 7. On successful login, the user is redirected to the main app page (their use cases).
 8. Supabase errors (wrong credentials, email already registered, network failure) are shown in a visible error message above the form, without exposing raw technical details.
 9. The submit button is disabled and shows a loading state while a request is in progress, to prevent double submits.
@@ -72,6 +75,8 @@ Feature-specific UI notes:
 - Registering with an email that already exists.
 - Supabase project requires email confirmation, so sign-up succeeds but no session is returned.
 - Network offline or Supabase unreachable during submit.
+- Departments fail to load or the table is empty (the dropdown shows an error or empty state and submit is blocked).
+- A department id that no longer exists when the form is sent (the sign-up trigger stores null instead of failing).
 - Toggling the eye while the field is empty, or toggling many times quickly.
 - Browser password managers / autofill filling the fields.
 - Pressing Enter inside a password field should submit the form, not trigger the eye toggle.
@@ -80,7 +85,8 @@ Feature-specific UI notes:
 ## Acceptance Criteria
 
 - [ ] Login form signs in an existing user and redirects to the main app page.
-- [ ] Register form creates a user and a `profiles` row with the full name and role `employee`, and has no department field.
+- [ ] Register form creates a user and a `profiles` row with the full name, the chosen department and role `employee`.
+- [ ] The department dropdown is filled from the `departments` table (Sales, Marketing, Finance, HR, IT) and is required.
 - [ ] Every password field has a working eye toggle that shows/hides the password, updates its icon and accessible label, and works with the keyboard.
 - [ ] Validation errors appear per field; Supabase errors appear as a readable message.
 - [ ] Submit button is disabled during requests.
@@ -111,8 +117,16 @@ Feature-specific UI notes:
 
 ### Decisions (2026-12-13)
 
-- The register form has **no department field**. Sign-up sends only `full_name` in the metadata, so the profile's `department_id` stays null. No SQL change is needed: `profiles.department_id` is nullable, and the sign-up trigger already stores null when no department is sent.
-- This change is on the branch `claude/feature/remove-register-department`.
+- ~~The register form has **no department field**.~~ Replaced later the same day, see below. (This was done on `claude/feature/remove-register-department`.)
+
+### Decisions (2026-12-13, department dropdown)
+
+- The register form **has a department dropdown again**, and choosing one is required. Its options are Sales, Marketing, Finance, HR and IT.
+- The options **load from the `departments` table**, not from a list in the page. The register page is used while logged out, so the migration `supabase/migrations/20261213140000_departments_for_register.sql`:
+  - adds the five departments;
+  - lets logged-out visitors (`anon`) **read** `departments`. They still cannot change departments and still have no access to `profiles` or `use_cases`.
+- Sign-up sends `full_name` and `department_id` in the metadata. The existing sign-up trigger copies a valid department into the profile; an unknown id becomes null.
+- This change is on the branch `claude/feature/register-department-dropdown`, cut from `claude/feature/login-register-authentication`.
 
 ## Testing Guidelines
 
@@ -120,6 +134,7 @@ Create a test file(s) in the ./tests folder for the new feature and create meani
 
 - Eye toggle switches the input type between `password` and `text`, updates the icon and `aria-label`, and does not change the input value.
 - Each eye toggle affects only its own password field.
-- Validation: empty fields, invalid email, short password and mismatched confirm password each show the correct error and block submit.
-- Happy path login and register call Supabase with the trimmed email and unchanged password (Supabase client mocked). Register sends no department and no role.
+- Validation: empty fields, no department chosen, invalid email, short password and mismatched confirm password each show the correct error and block submit.
+- Happy path login and register call Supabase with the trimmed email and unchanged password (Supabase client mocked). Register sends the chosen department and never a role.
+- The department dropdown is filled from the departments list. A failed load shows "Couldn't load departments" and an empty list shows "No departments available"; both block submit.
 - Supabase error responses (wrong credentials, existing email, network failure) show a readable error message and re-enable the submit button.

@@ -25,12 +25,18 @@
   <script src="../public/js/dashboard-logic.js"></script>
   <script src="../public/js/sample-data.js"></script>
   <script src="../public/js/dashboard.js"></script>
+  <!-- No supabase-js here: the auth tests use a fake Supabase client. -->
+  <script src="../public/js/supabase-client.js"></script>
+  <script src="../public/js/auth-errors.js"></script>
+  <script src="../public/js/auth-service.js"></script>
+  <script src="../public/js/page-guard.js"></script>
   <script src="../public/js/auth-validation.js"></script>
   <script src="../public/js/password-toggle.js"></script>
   <script src="../public/js/auth-forms.js"></script>
   <script src="test-helpers.js"></script>
   <script src="dashboard-logic.test.js"></script>
   <script src="auth.test.js"></script>
+  <script src="auth-session.test.js"></script>
   <script>TestKit.run(document.getElementById('output'));</script>
 </body>
 </html>
