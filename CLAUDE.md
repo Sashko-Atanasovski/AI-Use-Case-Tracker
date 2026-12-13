@@ -36,7 +36,7 @@ Store the schema, triggers and RLS policies as SQL under `supabase/migrations/`,
 - Employees can only select, insert, update and delete their own `use_cases`. They cannot change `status` or `manager_comment`, even on their own rows. RLS is per row, not per column, so enforce this with a trigger or database function. Explain the options to the user before writing one.
 - Managers can read all use cases and update `status` and `manager_comment`.
 - New profiles always get role `employee`, and users cannot change their own role. The manager role is set by hand in the Supabase dashboard.
-- All logged-in users can read `departments`.
+- Everyone can read `departments`, even when logged out, because the register form lists them (migration `20261213140000_departments_for_register.sql`). Nobody can change departments through the API.
 - The frontend uses only the Supabase anon/publishable key. The `service_role` key never goes into frontend code, the repo or Netlify. `.env` is gitignored, and a `.env.example` with variable names only is committed.
 
 ## App requirements to keep in mind

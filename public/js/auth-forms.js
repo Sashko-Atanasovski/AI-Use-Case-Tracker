@@ -28,10 +28,11 @@
       });
   }
 
-  // Sends name, email and password only. The database creates the profile as 'employee'.
-  // With email confirmation off, Supabase returns a session and the user goes straight in.
+  // Sends name, email, password and department, never a role. The database creates the
+  // profile as 'employee'. With email confirmation off, Supabase returns a session and the
+  // user goes straight in.
   function submitRegister(values, env) {
-    return env.service.signUp(values.email, values.password, values.fullName)
+    return env.service.signUp(values.email, values.password, values.fullName, values.departmentId)
       .then(function (data) {
         if (data && data.session) {
           env.navigate(S.PAGES.employee);
@@ -48,20 +49,36 @@
       submit: submitLogin
     },
     register: {
-      fields: ['fullName', 'email', 'password', 'confirmPassword'],
+      fields: ['fullName', 'email', 'departmentId', 'password', 'confirmPassword'],
       validate: V.validateRegister,
       submit: submitRegister
     }
   };
 
   var GENERIC_ERROR = 'Something went wrong. Check your connection and try again.';
+  var DEPARTMENTS_FAILED = 'Departments couldn’t be loaded. Reload the page to try again.';
+
+  // ---- small DOM helpers --------------------------------------------------------
+
+  function option(value, text) {
+    var node = document.createElement('option');
+    node.value = value;
+    node.textContent = text;
+    return node;
+  }
+
+  function setOptions(select, options) {
+    while (select.firstChild) select.removeChild(select.firstChild);
+    options.forEach(function (o) { select.appendChild(o); });
+  }
 
   // ---- controller ---------------------------------------------------------------
 
   // deps (all optional, for tests):
-  //   submit(values) -> Promise   replaces the Supabase call entirely
-  //   service                     an AuthService (null = not configured); default from js/config.js
-  //   navigate(url)               default: location.replace
+  //   submit(values) -> Promise         replaces the Supabase call entirely
+  //   service                           an AuthService (null = not configured); default from js/config.js
+  //   navigate(url)                     default: location.replace
+  //   loadDepartments() -> Promise      [{ id, name }]; default: service.listDepartments
   function init(form, kind, deps) {
     var config = KINDS[kind];
     if (!config) throw new Error('Unknown auth form: ' + kind);
@@ -81,6 +98,7 @@
     var button = form.querySelector('[type="submit"]');
     var idleLabel = button.textContent;
     var busy = false;
+    var departmentsFailed = false;
 
     form.setAttribute('novalidate', '');
 
@@ -105,8 +123,17 @@
     // Values as they would be sent: email normalized, name trimmed, passwords untouched.
     function cleanValues(values) {
       var clean = { email: V.normalizeEmail(values.email), password: values.password };
-      if (kind === 'register') clean.fullName = values.fullName.trim();
+      if (kind === 'register') {
+        clean.fullName = values.fullName.trim();
+        clean.departmentId = values.departmentId;
+      }
       return clean;
+    }
+
+    function errorsFor(values) {
+      var errors = config.validate(values);
+      if (departmentsFailed && errors.departmentId) errors.departmentId = DEPARTMENTS_FAILED;
+      return errors;
     }
 
     // ---- field errors ----
@@ -151,7 +178,7 @@
 
     // While typing, only clear errors that are fixed; new errors wait for the next submit.
     function recheck() {
-      var errors = config.validate(readValues());
+      var errors = errorsFor(readValues());
       config.fields.forEach(function (name) {
         var input = field(name);
         if (input && input.getAttribute('aria-invalid') === 'true' && !errors[name]) clearFieldError(input);
@@ -192,7 +219,7 @@
       hideAlert();
 
       var values = readValues();
-      var errors = config.validate(values);
+      var errors = errorsFor(values);
       showErrors(errors);
 
       var firstInvalid = config.fields.filter(function (name) { return errors[name]; })[0];
@@ -239,7 +266,51 @@
       if (notice) showAlert('error', notice);
     }
 
-    return { submit: submit };
+    // ---- departments (register form) ----
+
+    // Fills the dropdown from the database. Until then it shows "Loading departments…";
+    // if loading fails or there are none, it says so and submit stays blocked.
+    function loadDepartmentList() {
+      var select = field('departmentId');
+      if (!select) return Promise.resolve();
+      var loader = deps.loadDepartments || (env && env.service ? env.service.listDepartments : null);
+
+      if (!loader) {
+        if (notConfigured) {
+          departmentsFailed = true;
+          select.disabled = true;
+          setOptions(select, [option('', 'Couldn’t load departments')]);
+        }
+        return Promise.resolve();
+      }
+
+      select.disabled = true;
+      setOptions(select, [option('', 'Loading departments…')]);
+
+      return Promise.resolve()
+        .then(function () { return loader(); })
+        .then(function (list) {
+          list = list || [];
+          if (list.length === 0) {
+            departmentsFailed = true;
+            setOptions(select, [option('', 'No departments available')]);
+            return;
+          }
+          setOptions(select, [option('', 'Choose a department')].concat(
+            list.map(function (d) { return option(d.id, d.name); })
+          ));
+          select.disabled = false;
+        }, function (err) {
+          if (window.console) console.error('Departments failed to load:', err);
+          departmentsFailed = true;
+          setOptions(select, [option('', 'Couldn’t load departments')]);
+        });
+    }
+
+    return {
+      submit: submit,
+      departmentsReady: loadDepartmentList()
+    };
   }
 
   window.AuthForms = { init: init };

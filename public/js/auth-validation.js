@@ -37,6 +37,7 @@
     var errors = {};
     if (isBlank(values.fullName)) errors.fullName = 'Enter your full name.';
     checkEmail(values.email, errors);
+    if (isBlank(values.departmentId)) errors.departmentId = 'Choose your department.';
 
     var password = values.password || '';
     if (!password) errors.password = 'Enter a password.';

@@ -295,8 +295,16 @@ reset role;
 select set_config('request.jwt.claims', '{"role": "anon"}', true);
 set local role anon;
 
-select public._test_no_access('logged out: cannot read departments',
-  $q$select count(*) from public.departments$q$);
+-- Departments are readable when logged out, for the register form
+-- (migration 20261213140000_departments_for_register.sql).
+select public._test_equals('logged out: can read departments (register form)',
+  $q$select count(*) from public.departments where id = 'd0000000-0000-4000-8000-0000000000d1'$q$, '1');
+
+select public._test_equals('logged out: the five register departments exist',
+  $q$select count(*) from public.departments where name in ('Sales', 'Marketing', 'Finance', 'HR', 'IT')$q$, '5');
+
+select public._test_no_access('logged out: cannot create departments',
+  $q$insert into public.departments (name) values ('Not allowed')$q$);
 
 select public._test_no_access('logged out: cannot read profiles',
   $q$select count(*) from public.profiles$q$);

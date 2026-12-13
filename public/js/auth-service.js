@@ -62,14 +62,14 @@
       });
     }
 
-    // Sends only full_name as metadata: never a role or a department.
-    // The database trigger creates the profile with role 'employee'.
-    function signUp(email, password, fullName) {
+    // Sends full_name and department_id as metadata, never a role.
+    // The database trigger creates the profile with role 'employee' (an unknown department becomes null).
+    function signUp(email, password, fullName, departmentId) {
       return call(function () {
         return client.auth.signUp({
           email: email,
           password: password,
-          options: { data: { full_name: fullName } }
+          options: { data: { full_name: fullName, department_id: departmentId } }
         });
       }).then(function (data) {
         // With email confirmation on, an existing email comes back as a user with no identities.
@@ -107,6 +107,13 @@
       });
     }
 
+    // [{ id, name }] sorted by name. Readable while logged out (register form).
+    function listDepartments() {
+      return call(function () {
+        return client.from('departments').select('id, name').order('name');
+      }).then(function (rows) { return rows || []; });
+    }
+
     // null when logged out, else { user, profile }.
     function loadCurrent() {
       return getSession().then(function (session) {
@@ -123,6 +130,7 @@
       signOut: signOut,
       getSession: getSession,
       getProfile: getProfile,
+      listDepartments: listDepartments,
       loadCurrent: loadCurrent
     };
   }

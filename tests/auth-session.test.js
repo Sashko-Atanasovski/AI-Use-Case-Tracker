@@ -44,6 +44,13 @@
         var query = {
           select: function (columns) { calls.push(['select', columns]); return query; },
           eq: function (column, value) { calls.push(['eq', column, value]); return query; },
+          order: function (column) {
+            calls.push(['order', column]);
+            return result(opts.departments, {
+              data: [{ id: 'd-fin', name: 'Finance' }, { id: 'd-hr', name: 'HR' }, { id: 'd-it', name: 'IT' }],
+              error: null
+            });
+          },
           single: function () {
             return result(opts.profile, { data: { full_name: 'Ana Petrovska', role: 'employee' }, error: null });
           }
@@ -107,6 +114,7 @@
     '<form>' +
     '<div class="field"><input id="s-name" name="fullName"></div>' +
     '<div class="field"><input id="s-remail" name="email" type="email"></div>' +
+    '<div class="field"><select id="s-dept" name="departmentId"><option value="">…</option></select></div>' +
     '<div class="field"><input id="s-rpassword" name="password" type="password"></div>' +
     '<div class="field"><input id="s-confirm" name="confirmPassword" type="password"></div>' +
     '<button type="submit">Create account</button>' +
@@ -146,14 +154,22 @@
 
   // ---- service -------------------------------------------------------------------------
 
-  test('sign-up sends email, password and full_name only (no role, no department)', function () {
+  test('sign-up sends email, password, full_name and department_id (never a role)', function () {
     var svc = service();
-    return svc.signUp('ana@co.com', ' pass 1', 'Ana Petrovska').then(function () {
+    return svc.signUp('ana@co.com', ' pass 1', 'Ana Petrovska', 'd-hr').then(function () {
       assertEqual(svc.client.calls[0], ['signUp', {
         email: 'ana@co.com',
         password: ' pass 1',
-        options: { data: { full_name: 'Ana Petrovska' } }
+        options: { data: { full_name: 'Ana Petrovska', department_id: 'd-hr' } }
       }]);
+    });
+  });
+
+  test('departments are read from the departments table, sorted by name', function () {
+    var svc = service();
+    return svc.listDepartments().then(function (rows) {
+      assertEqual(svc.client.calls, [['from', 'departments'], ['select', 'id, name'], ['order', 'name']]);
+      assertEqual(rows.map(function (d) { return d.name; }), ['Finance', 'HR', 'IT']);
     });
   });
 
@@ -237,9 +253,14 @@
     return withFixture(REGISTER_FORM, function (wrap) {
       var form = wrap.querySelector('form');
       var navigate = recorder();
-      var ctl = AuthForms.init(form, 'register', { service: service(), navigate: navigate });
-      fill(form, { fullName: ' Ana ', email: 'ana@co.com', password: 'abcdef', confirmPassword: 'abcdef' });
-      return ctl.submit().then(function () {
+      var svc = service();
+      var ctl = AuthForms.init(form, 'register', { service: svc, navigate: navigate });
+      return ctl.departmentsReady.then(function () {
+        fill(form, { fullName: ' Ana ', email: 'ana@co.com', departmentId: 'd-it', password: 'abcdef', confirmPassword: 'abcdef' });
+        return ctl.submit();
+      }).then(function () {
+        var signUp = svc.client.calls.filter(function (c) { return c[0] === 'signUp'; })[0];
+        assertEqual(signUp[1].options.data, { full_name: 'Ana', department_id: 'd-it' });
         assertEqual(navigate.urls, ['my-use-cases.html']);
       });
     });
@@ -251,8 +272,10 @@
       var navigate = recorder();
       var svc = service({ signUp: { data: { user: { id: 'u1', identities: [{}] }, session: null }, error: null } });
       var ctl = AuthForms.init(form, 'register', { service: svc, navigate: navigate });
-      fill(form, { fullName: 'Ana', email: 'ana@co.com', password: 'abcdef', confirmPassword: 'abcdef' });
-      return ctl.submit().then(function () {
+      return ctl.departmentsReady.then(function () {
+        fill(form, { fullName: 'Ana', email: 'ana@co.com', departmentId: 'd-fin', password: 'abcdef', confirmPassword: 'abcdef' });
+        return ctl.submit();
+      }).then(function () {
         assert(/Check your email/.test(alertOf(form).textContent), 'info message shown');
         assert(!form.querySelector('button').disabled, 'button enabled again');
         assertEqual(navigate.urls, []);

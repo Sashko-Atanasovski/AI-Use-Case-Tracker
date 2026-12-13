@@ -11,7 +11,7 @@ Out of scope here (separate features): the content of the two landing pages (the
 ## Functional Requirements
 
 1. The browser creates one Supabase client from `public/js/config.js` (Supabase URL and anon/publishable key). If the values are missing, the login and register pages show a clear "App is not configured" message and do not send requests.
-2. **Register:** a valid register form calls Supabase sign-up with the trimmed, lowercased email, the unchanged password and `full_name` in the sign-up metadata. It never sends a `role` or a department.
+2. **Register:** a valid register form calls Supabase sign-up with the trimmed, lowercased email, the unchanged password, and `full_name` and `department_id` (the chosen department, see `login-register-forms`) in the sign-up metadata. It never sends a `role`.
 3. After sign-up, the database trigger creates the `profiles` row with role `employee`. The frontend does not insert into `profiles` itself.
 4. If sign-up returns a session, the user goes straight to `my-use-cases.html`. If email confirmation is on and no session is returned, the form shows a "Check your email to confirm your account" message and stays on the register page.
 5. **Login:** a valid login form calls Supabase sign-in with email and password. On success the app reads the user's own `profiles.role` and redirects:
@@ -47,7 +47,7 @@ Out of scope here (separate features): the content of the two landing pages (the
 - `supabase-js` is the only library added, loaded without npm or a build step (a pinned version from a CDN `<script>` tag).
 - Only the anon/publishable key goes into `public/js/config.js`. The `service_role` key never appears in frontend code, the repo or Netlify.
 - Roles come from the database only (`profiles.role`). The frontend never sends, stores or trusts a role chosen by the user; it reads it from `profiles` for redirects and the header only.
-- No SQL changes are expected: the sign-up trigger, the role protection and the RLS policies from `supabase-database-setup` are used as they are.
+- No SQL changes are expected: the sign-up trigger, the role protection and the RLS policies from `supabase-database-setup` are used as they are. (The later department dropdown adds one migration, `20261213140000_departments_for_register.sql`, so logged-out visitors can read `departments`.)
 - The session is kept by `supabase-js` (browser storage). No passwords or tokens are written anywhere else.
 - Keep the existing validation, eye toggle and loading/error behaviour from `login-register-forms`; only the stubs are replaced.
 - The landing pages reuse the existing header, footer and badge styles in `public/css/styles.css`, and are built as plain HTML pages (the designs are a visual reference, not code to copy).
@@ -102,7 +102,7 @@ Feature-specific UI notes:
 ## Acceptance Criteria
 
 - [ ] A new user can register on the live site, and their `profiles` row has their full name and role `employee`.
-- [ ] Register never sends a role or a department.
+- [ ] Register never sends a role; it sends the chosen department.
 - [ ] With email confirmation on, the user sees the "Check your email" message after registering.
 - [ ] An employee logs in and lands on `my-use-cases.html`; the demo manager logs in and lands on `review.html`.
 - [ ] Both landing pages match the reference designs' header, page title and footer, with a "Coming soon" placeholder for the content.
@@ -141,7 +141,7 @@ All decided (2026-12-13).
 
 Create a test file(s) in the ./tests folder for the new feature and create meaningful tests for the following cases, without going too heavy:
 
-- Register (Supabase client mocked): sends the normalized email, the unchanged password and only `full_name` in the metadata, never a role or department. With no session returned, the "Check your email" message is shown.
+- Register (Supabase client mocked): sends the normalized email, the unchanged password, and `full_name` and `department_id` in the metadata, never a role. With no session returned, the "Check your email" message is shown.
 - Login (mocked): an `employee` profile redirects to `my-use-cases.html` and a `manager` profile to `review.html`.
 - Page guard: no session redirects to `login.html`; an employee on `review.html` is redirected to `my-use-cases.html`; a manager can open both pages.
 - Header: shows the right nav links, active link and role badge for each role, and falls back to the email when the full name is empty.
