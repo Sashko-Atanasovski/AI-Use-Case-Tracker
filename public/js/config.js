@@ -4,6 +4,6 @@
 // RLS in the database is what protects the data.
 // While these are still the YOUR_... placeholders, login and register show "App is not configured".
 window.APP_CONFIG = {
-  SUPABASE_URL: 'YOUR_SUPABASE_URL',
-  SUPABASE_ANON_KEY: 'YOUR_SUPABASE_ANON_KEY'
+  SUPABASE_URL: 'https://xwbgqcwddczxwlbdrdbb.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_iA1kLCtBQSRfG6QeBrQSUA_uuLG9VQ5'
 };

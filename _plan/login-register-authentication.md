@@ -134,3 +134,19 @@ New `tests/auth-session.test.js`, added to `tests/index.html` together with the 
 - CSS also adds a global `[hidden] { display: none !important; }`, so hidden nav links and buttons stay hidden. `.nav` and `.nav-links` now wrap on every page, not only `.nav--app`, so the logged-in header on `index.html` fits on phones too.
 - `AuthService` also has `loadCurrent()` (session + profile), plus `setNotice()` / `takeNotice()` for the one-time "profile couldn't be loaded" message on the login page.
 - Result: 48 browser tests pass (19 new in `tests/auth-session.test.js`). Layout checked at 360, 768 and 1280px. Not yet tested against the real Supabase project: config and demo credentials are still placeholders.
+
+## Follow-up changes (2026-12-13)
+
+- **`public/index.html`**: the nav links used root-absolute paths (`/`, `/login.html`, `/my-use-cases.html`). These broke when the page was opened from disk (`file:///`), where `/login.html` points to `C:/login.html`. They are now relative (`index.html`, `login.html`, `my-use-cases.html`), like the other pages. A **Register** link (`nav-link`, `data-auth-when="out"`) was added before "Log in"; the page guard hides it once logged in.
+- **`public/js/config.js`**: the user filled in the real values. The pasted URL was the dashboard page (`https://supabase.com/dashboard/project/xwbgqcwddczxwlbdrdbb`); it was corrected to the API URL `https://xwbgqcwddczxwlbdrdbb.supabase.co`. The key is a publishable key (`sb_publishable_...`), so it is safe in the browser; no `service_role` key is used.
+- **Supabase check** (read-only, with the publishable key only):
+  - `auth/v1/settings`: email sign-up enabled, `disable_signup: false`, `mailer_autoconfirm: false`, which means **email confirmation is still on**.
+  - `rest/v1/departments`, `profiles` and `use_cases` each return `42501 permission denied` for a logged-out request. The tables exist and anon access is refused, so the migrations are in place.
+- `.env` holds only a Supabase personal access token (no URL or key). It was not used to change anything in the project.
+
+### Still to do in the Supabase dashboard (user)
+
+1. Turn off "Confirm email" (Authentication → Sign In / Providers → Email), so sign-up logs the user in right away.
+2. Add the Netlify URL under Authentication → URL Configuration.
+3. Register the demo manager on the site, set its `profiles.role` to `manager`, and put its email and password in place of `DEMO_MANAGER_EMAIL` / `DEMO_MANAGER_PASSWORD` in `public/login.html`.
+4. Then run Verification step 2 against the real project.

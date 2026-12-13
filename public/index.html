@@ -13,7 +13,7 @@
 <body data-auth="optional">
   <header class="site-header">
     <nav class="nav" aria-label="Main">
-      <a class="brand" href="/">
+      <a class="brand" href="index.html">
         <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
           <rect class="logo-bg" width="28" height="28" rx="8"></rect>
           <path class="logo-line" d="M8 18l4-8 4 6 4-4"></path>
@@ -21,9 +21,10 @@
         <span>AI Use-Case Tracker</span>
       </a>
       <div class="nav-links">
-        <a class="nav-link nav-link--secondary" href="/" aria-current="page">Dashboard</a>
-        <a class="btn btn-primary" href="/login.html" data-auth-when="out">Log in</a>
-        <a class="btn btn-primary" href="/my-use-cases.html" data-landing-link data-auth-when="in" hidden>My use cases</a>
+        <a class="nav-link nav-link--secondary" href="index.html" aria-current="page">Dashboard</a>
+        <a class="nav-link" href="register.html" data-auth-when="out">Register</a>
+        <a class="btn btn-primary" href="login.html" data-auth-when="out">Log in</a>
+        <a class="btn btn-primary" href="my-use-cases.html" data-landing-link data-auth-when="in" hidden>My use cases</a>
         <button class="btn btn-secondary" type="button" data-logout data-auth-when="in" hidden>Log out</button>
       </div>
     </nav>

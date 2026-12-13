@@ -29,7 +29,7 @@ Out of scope here (separate features): the content of the two landing pages (the
 9. **Manager-only pages:** `review.html` is manager-only. A logged-in employee who opens it is redirected to `my-use-cases.html`. Managers can open both pages, because a manager can do everything an employee can. This redirect is only for convenience: RLS in the database is what protects the data.
 10. A logged-in user who opens `login.html` or `register.html` is redirected to the landing page for their role.
 11. The header on protected pages shows, as in the designs, the user's full name (or their email if the name is empty), their role badge ("Employee" or "Manager") and the "Log out" button.
-12. The public dashboard (`index.html`) shows "Log in" when logged out. When logged in it shows a link to the user's landing page ("My use cases" or "Review") and "Log out" instead.
+12. The public dashboard (`index.html`) shows "Register" and "Log in" when logged out. When logged in it shows a link to the user's landing page ("My use cases" or "Review") and "Log out" instead. All links between pages are relative (`login.html`, not `/login.html`), so they also work when a page is opened straight from disk (`file://`).
 13. Supabase errors are shown as readable messages in the form alert, never as raw technical errors:
     - wrong email or password → "Email or password is incorrect."
     - email already registered → "An account with this email already exists. Log in instead."
@@ -84,7 +84,7 @@ Feature-specific UI notes:
 
 ## Possible Edge Cases
 
-- `config.js` has empty or wrong Supabase values.
+- `config.js` has empty or wrong Supabase values (for example the dashboard page address `https://supabase.com/dashboard/project/<ref>` instead of the API URL `https://<ref>.supabase.co`).
 - Email confirmation is on in Supabase: sign-up succeeds but returns no session; logging in before confirming fails.
 - Registering with an email that already exists (Supabase may return a fake success instead of an error when confirmation is on).
 - Sign-up succeeds but the `profiles` row is missing or can't be read: the user should see an error and be signed out, not get stuck on a blank page.
@@ -126,8 +126,11 @@ All decided (2026-12-13).
 - Employee landing page: **My use cases**, `public/my-use-cases.html`, following the design at <https://claude.ai/artifact/Rt8kbV2otfHotTAzbGjLXB#play-15dd8cd198dd>.
 - Manager landing page: **Review**, `public/review.html`, following the design at <https://claude.ai/artifact/Rt8kbV2otfHotTAzbGjLXB#play-fb0bbd551a59>.
 - This feature builds both pages as protected shells (header, title, footer). Their content comes in later features.
-- **Email confirmation is off** in Supabase, so sign-up returns a session and goes straight to `my-use-cases.html`. The "Check your email" path stays in the code in case it is turned on.
+- **Email confirmation is off** in Supabase, so sign-up returns a session and goes straight to `my-use-cases.html`. The "Check your email" path stays in the code in case it is turned on. *Status 2026-12-13: still on in the project (`mailer_autoconfirm: false`); the user turns it off in Authentication → Sign In / Providers → Email.*
 - **Supabase URL, anon key and the demo manager's email and password** are placeholders in `public/js/config.js` and `public/login.html`. The user fills them in (steps in `README.md`). While the config placeholders remain, the forms show "App is not configured".
+  - *2026-12-13:* `config.js` is filled in: API URL `https://xwbgqcwddczxwlbdrdbb.supabase.co` and a publishable key (`sb_publishable_...`). The demo manager's email and password are still placeholders in `login.html`.
+  - A read-only check with the publishable key showed that email sign-up is enabled, and that the `departments`, `profiles` and `use_cases` tables exist (logged-out requests are refused, as intended). So the migrations have been run.
+- **`index.html` links** are relative, and a "Register" link (shown only when logged out) sits next to "Log in". Before this, the root-absolute links (`/login.html`) broke when the page was opened from disk.
 - **supabase-js** v2, pinned to 2.120.0, loaded from jsDelivr (UMD build) with a subresource integrity hash.
 - After login, users always go to their role's landing page (no "return to" link).
 - The public dashboard keeps its sample data; live numbers come with the manager dashboard feature.
