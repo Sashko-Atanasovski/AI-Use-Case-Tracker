@@ -68,6 +68,10 @@
             }
           };
         }
+      },
+      rpc: function (name) {
+        calls.push(['rpc', name]);
+        return take('rpc.' + name, { data: null, error: null });
       }
     };
   }
@@ -240,6 +244,25 @@
     var s = svc({ 'use_cases.update': fail({ code: '42501', message: 'Only managers can change status' }) });
     return s.review('c1', 'Testing', '').then(failIfResolved, function (err) {
       assert(err.userMessage !== M.locked, 'generic message expected');
+    });
+  });
+
+  // ---- public-dashboard-real-data ----
+
+  test('dashboardTotals: calls dashboard_totals and returns normalised totals, no table reads', function () {
+    var raw = JSON.parse(JSON.stringify(DashboardLogic.computeTotals(window.SAMPLE_USE_CASES)));
+    var s = svc({ 'rpc.dashboard_totals': ok(raw) });
+    return s.dashboardTotals().then(function (t) {
+      assertEqual(s.client.find('rpc'), [['rpc', 'dashboard_totals']]);
+      assertEqual(s.client.find('from'), [], 'no table is read');
+      assertEqual(t, DashboardLogic.computeTotals(window.SAMPLE_USE_CASES));
+    });
+  });
+
+  test('dashboardTotals: a database error rejects with a readable message', function () {
+    var s = svc({ 'rpc.dashboard_totals': fail({ message: 'Failed to fetch' }) });
+    return s.dashboardTotals().then(failIfResolved, function (err) {
+      assert(typeof err.userMessage === 'string' && err.userMessage.length > 0, 'userMessage set');
     });
   });
 })();

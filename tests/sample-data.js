@@ -1,5 +1,5 @@
-// SAMPLE DATA ONLY. Used until the Supabase database exists (see _plan/dashboard-landing-page.md).
-// 14 anonymous use cases that reproduce the approved mock-up numbers.
+// TEST FIXTURE ONLY (moved here from public/js when the dashboards switched to real data).
+// 14 anonymous use cases that reproduce the approved mock-up numbers; the browser tests use them.
 // Rows hold no title, problem, author name or manager comment: the Dashboard shows totals only.
 window.SAMPLE_USE_CASES = [
   { status: 'In use',   ai_tool: 'ChatGPT', department: 'Customer Support', hours: 4,   author: 'p1' },

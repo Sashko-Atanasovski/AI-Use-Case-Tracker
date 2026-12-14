@@ -31,7 +31,7 @@ Shared by every page:
 
 Pages in `public/`:
 
-- **`index.html`: public dashboard** (`optional`). Eyebrow, h1 "AI Use Case Tracker", lead, and a "Sample data" badge (remove it once real data is used). Three total cards: Hours saved / week (In use only), Hours logged / week (all statuses), Use cases logged. A breakdown follows: use cases by status, hours saved by department, and the most used AI tools. Data still comes from `js/sample-data.js`.
+- **`index.html`: public dashboard** (`optional`). Eyebrow, h1 "AI Use Case Tracker", lead (no badge). Three total cards: Hours saved / week (In use only), Hours logged / week (all statuses), Use cases logged. A breakdown follows: use cases by status, hours saved by department, and the most used AI tools. Real data comes from the database function `dashboard_totals()` (totals only, so it also works logged out), via `Dashboard.loadTotals` and `DashboardLogic.normalizeTotals`. The 14 sample rows now live in `tests/sample-data.js` as a test fixture only.
 - **`login.html`** (`guest`). A centred card with h1 "Log in", email, password with a show/hide toggle, a full-width primary "Log in" button, and a "Register" link. Below it is the **Demo account** box with the demo manager's email and password. This box is a grading requirement: never remove it.
 - **`register.html`** (`guest`). h1 "Create account" with full name, email, department (dropdown loaded from `departments`), password (hint "At least 6 characters") and confirm password, both with show/hide. Then a full-width "Create account" button and a "Log in" link.
 - **`my-use-cases.html`: employee landing page** (`employee`):
@@ -54,6 +54,7 @@ Pages in `public/`:
 - **`manager-dashboard.html`: Team dashboard** (`manager`):
   - h1 "Team dashboard" plus lead, with a green "Show charts" / "Show tables" toggle (with icon).
   - The same three total cards as the public dashboard, then status, department and tool breakdowns. These are tables by default and Chart.js bar charts after the toggle, with values written on the bars.
+  - It uses the same source as the public dashboard: `UseCaseService.dashboardTotals()` calls `dashboard_totals()`, so the two dashboards always show the same numbers.
   - `?view=charts` opens on the charts. If Chart.js fails to load, the tables stay and a note says so.
 
 ## Spec workflow
@@ -77,6 +78,7 @@ Store the schema, triggers and RLS policies as SQL under `supabase/migrations/`,
 - Managers can read all use cases and update `status` and `manager_comment`.
 - New profiles always get role `employee`, and users cannot change their own role. The manager role is set by hand in the Supabase dashboard.
 - Everyone can read `departments`, even when logged out, because the register form lists them (migration `20261213140000_departments_for_register.sql`). Nobody can change departments through the API.
+- Anyone, logged out too, can call `public.dashboard_totals()` (migration `20261215120000_dashboard_totals.sql`). It is `security definer` with a fixed `search_path` and returns aggregates only: no rows, ids, titles, problems, names, emails or comments. Logged-out visitors still cannot read `use_cases` or `profiles`. Keep its JSON in the same shape as `DashboardLogic.computeTotals`.
 - The frontend uses only the Supabase anon/publishable key. The `service_role` key never goes into frontend code, the repo or Netlify. `.env` is gitignored, and a `.env.example` with variable names only is committed.
 
 ## App requirements to keep in mind
