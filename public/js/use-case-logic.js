@@ -1,5 +1,5 @@
 // Pure rules for use cases: form validation, image checks, the review lock, sorting,
-// filtering and mapping rows for the dashboard. No DOM, no network.
+// filtering and the employee summary. No DOM, no network.
 // Exposed as window.UseCaseLogic. The database enforces the same rules on its own.
 (function () {
   'use strict';
@@ -165,19 +165,6 @@
     return a && a.full_name ? String(a.full_name).trim() : '';
   }
 
-  // Database rows -> the input DashboardLogic.computeTotals expects.
-  function toDashboardRows(rows) {
-    return (rows || []).map(function (row) {
-      return {
-        status: row.status,
-        ai_tool: row.ai_tool,
-        department: departmentName(row),
-        hours: Number(row.hours_saved_per_week),
-        author: row.user_id
-      };
-    });
-  }
-
   // '2026-12-14T09:30:00+00:00' -> '14 Dec 2026'
   function formatDate(value) {
     var t = Date.parse(value);
@@ -208,7 +195,6 @@
     imagePath: imagePath,
     departmentName: departmentName,
     authorName: authorName,
-    toDashboardRows: toDashboardRows,
     formatDate: formatDate
   };
 })();

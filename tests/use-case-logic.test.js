@@ -141,26 +141,6 @@
     assertEqual(L.summary([]), { inUseHours: 0, total: 0, waiting: 0, inUse: 0 });
   });
 
-  // ---- dashboard mapping ----
-
-  test('dashboard rows: database rows map to computeTotals input, totals are right', function () {
-    var rows = [
-      { status: 'In use', ai_tool: 'Claude', hours_saved_per_week: '3', user_id: 'u1', department: { name: 'IT' } },
-      { status: 'In use', ai_tool: 'ChatGPT', hours_saved_per_week: 2.5, user_id: 'u2', department: { name: 'HR' } },
-      { status: 'Idea', ai_tool: 'Claude', hours_saved_per_week: 10, user_id: 'u1', department: { name: 'IT' } },
-      { status: 'Rejected', ai_tool: 'Gemini', hours_saved_per_week: 1, user_id: 'u3', department: null }
-    ];
-    var t = DashboardLogic.computeTotals(L.toDashboardRows(rows));
-    assertEqual(t.inUseHours, 5.5, 'only In use counts');
-    assertEqual(t.byStatus, [
-      { status: 'Idea', count: 1 }, { status: 'Testing', count: 0 },
-      { status: 'In use', count: 2 }, { status: 'Rejected', count: 1 }
-    ]);
-    assertEqual(t.byDepartment, [{ department: 'IT', hours: 3 }, { department: 'HR', hours: 2.5 }]);
-    assertEqual(t.byTool[0], { tool: 'ChatGPT', count: 1 });
-    assertEqual(t.people, 3);
-  });
-
   test('author and department names come from embedded rows (object or array)', function () {
     assertEqual(L.authorName({ author: { full_name: ' Ana ' } }), 'Ana');
     assertEqual(L.authorName({ author: [{ full_name: 'Bo' }] }), 'Bo');

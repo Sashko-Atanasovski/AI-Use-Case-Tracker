@@ -204,6 +204,96 @@
     });
   });
 
-  // Deferred to the database feature: as a logged-out visitor with the anon key,
-  // totals load and a direct select on use_cases returns no rows.
+  // ---- public-dashboard-real-data: totals from the database function --------------
+  // (The anon checks, function works but a direct select on use_cases is refused, are in
+  // tests/public-dashboard-real-data.test.sql.)
+
+  // What dashboard_totals() returns for the sample rows, as JSON from the database.
+  function rpcTotals() {
+    return JSON.parse(JSON.stringify(L.computeTotals(window.SAMPLE_USE_CASES)));
+  }
+
+  function fakeClient(result) {
+    var client = {
+      calls: [],
+      rpc: function (name) {
+        client.calls.push(name);
+        return typeof result === 'function' ? result() : Promise.resolve(result);
+      }
+    };
+    return client;
+  }
+
+  test('normalizeTotals keeps a computeTotals result exactly as it is', function () {
+    var t = L.computeTotals(window.SAMPLE_USE_CASES);
+    assertEqual(L.normalizeTotals(rpcTotals()), t);
+    assertEqual(L.normalizeTotals(JSON.parse(JSON.stringify(L.computeTotals([])))), L.computeTotals([]));
+  });
+
+  test('normalizeTotals fills all four statuses, sorts departments, drops 0 hours, orders tools', function () {
+    var t = L.normalizeTotals({
+      inUseHours: '7.5', inUseCount: 2, allHours: 9, total: 3, people: 2, departments: 2,
+      byStatus: [{ status: 'In use', count: 2 }, { status: 'Idea', count: '1' }, { status: 'Bogus', count: 9 }],
+      byDepartment: [{ department: 'Sales', hours: 2.5 }, { department: 'Empty', hours: 0 }, { department: 'Eng', hours: '5' }],
+      byTool: [{ tool: 'Other', count: 1 }, { tool: 'Claude', count: 2 }, { tool: 'Gemini', count: 0 }]
+    });
+    assertEqual(t.inUseHours, 7.5, 'string hours become numbers');
+    assertEqual(t.byStatus, [
+      { status: 'Idea', count: 1 }, { status: 'Testing', count: 0 },
+      { status: 'In use', count: 2 }, { status: 'Rejected', count: 0 }
+    ]);
+    assertEqual(t.byDepartment, [{ department: 'Eng', hours: 5 }, { department: 'Sales', hours: 2.5 }]);
+    assertEqual(t.byTool, [{ tool: 'Claude', count: 2 }, { tool: 'Other', count: 1 }]);
+  });
+
+  test('normalizeTotals: missing lists become empty, and anything but an object throws', function () {
+    var t = L.normalizeTotals({});
+    assertEqual([t.inUseHours, t.total, t.byDepartment.length, t.byTool.length, t.byStatus.length], [0, 0, 0, 0, 4]);
+    [null, undefined, [], 'x', 3].forEach(function (bad) {
+      var threw = false;
+      try { L.normalizeTotals(bad); } catch (e) { threw = true; }
+      assert(threw, 'throws for ' + JSON.stringify(bad));
+    });
+  });
+
+  test('loadTotals calls dashboard_totals and returns the normalised totals', function () {
+    var client = fakeClient({ data: rpcTotals(), error: null });
+    return Dashboard.loadTotals(client).then(function (t) {
+      assertEqual(client.calls, ['dashboard_totals']);
+      assertEqual([t.inUseHours, t.allHours, t.total, t.people, t.departments], [18.5, 32, 14, 6, 4]);
+    });
+  });
+
+  test('loadTotals rejects on a database error, a bad result, or when Supabase is not configured', function () {
+    function rejects(promise, label) {
+      return promise.then(function () { throw new Error(label + ': resolved'); }, function () { return true; });
+    }
+    var original = window.SupabaseClient;
+    return rejects(Dashboard.loadTotals(fakeClient({ data: null, error: { message: 'function does not exist' } })), 'db error')
+      .then(function () { return rejects(Dashboard.loadTotals(fakeClient({ data: null, error: null })), 'null data'); })
+      .then(function () {
+        window.SupabaseClient = { get: function () { return null; } };
+        return rejects(Dashboard.loadTotals(), 'not configured');
+      })
+      .then(function () { window.SupabaseClient = original; }, function (e) { window.SupabaseClient = original; throw e; });
+  });
+
+  test('the page renders the database totals (18.5 h / 32 h / 14)', function () {
+    var root = document.createElement('div');
+    var client = fakeClient({ data: rpcTotals(), error: null });
+    return Dashboard.renderDashboard(root, function () { return Dashboard.loadTotals(client); }).then(function () {
+      var values = Array.prototype.map.call(root.querySelectorAll('.stat-value'), function (n) { return n.textContent; });
+      assertEqual(values, ['18.5 h', '32 h', '14']);
+      assert(root.textContent.indexOf('by 6 people in 4 departments') !== -1, 'people/departments note');
+    });
+  });
+
+  test('a failed database call shows the error panel with Retry', function () {
+    var root = document.createElement('div');
+    var client = fakeClient({ data: null, error: { message: 'boom' } });
+    return Dashboard.renderDashboard(root, function () { return Dashboard.loadTotals(client); }).then(function () {
+      assert(root.querySelector('[role="alert"]'), 'error panel');
+      assertEqual(root.querySelectorAll('.stat-value').length, 0, 'no numbers');
+    });
+  });
 })();

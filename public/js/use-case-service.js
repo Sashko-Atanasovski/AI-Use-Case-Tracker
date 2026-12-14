@@ -22,7 +22,6 @@
   var COLUMNS = 'id, user_id, title, problem, ai_tool, department_id, hours_saved_per_week, status, ' +
     'manager_comment, image_path, created_at, updated_at, department:departments(name)';
   var COLUMNS_WITH_AUTHOR = COLUMNS + ', author:profiles!use_cases_user_id_fkey(full_name)';
-  var DASHBOARD_COLUMNS = 'status, ai_tool, hours_saved_per_week, user_id, department:departments(name)';
 
   function withMessage(err, message) {
     err.userMessage = message;
@@ -91,10 +90,12 @@
       }).then(function (rows) { return rows || []; });
     }
 
-    function dashboardRows() {
+    // Company-wide totals from the database function dashboard_totals(), the same source the
+    // public dashboard uses. Needs js/dashboard-logic.js on the page.
+    function dashboardTotals() {
       return call(function () {
-        return table().select(DASHBOARD_COLUMNS);
-      }).then(function (rows) { return rows || []; });
+        return client.rpc('dashboard_totals');
+      }).then(function (data) { return window.DashboardLogic.normalizeTotals(data); });
     }
 
     // ---- employee: own use cases ----
@@ -231,7 +232,7 @@
     return {
       listMine: listMine,
       listAll: listAll,
-      dashboardRows: dashboardRows,
+      dashboardTotals: dashboardTotals,
       createUseCase: createUseCase,
       updateUseCase: updateUseCase,
       deleteUseCase: deleteUseCase,

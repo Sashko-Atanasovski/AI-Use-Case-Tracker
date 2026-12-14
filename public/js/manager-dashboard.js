@@ -6,7 +6,6 @@
 (function () {
   'use strict';
 
-  var L = window.UseCaseLogic;
   var U = window.UI;
   var D = window.DashboardLogic;
 
@@ -312,8 +311,9 @@
       U.clear(box);
       U.append(box, [window.Dashboard.totalCards(null), loadingBreakdown()]);
 
-      return service.dashboardRows().then(function (rows) {
-        state.totals = D.computeTotals(L.toDashboardRows(rows));
+      // Same source as the public dashboard: the database function dashboard_totals().
+      return service.dashboardTotals().then(function (totals) {
+        state.totals = totals;
         toggle.disabled = false;
         if (firstView === 'charts') {
           firstView = null;

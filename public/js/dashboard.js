@@ -8,20 +8,18 @@
 
   // ---- data ---------------------------------------------------------------
 
-  // SAMPLE DATA ONLY until the database feature replaces this with a Supabase call
-  // that returns the same totals object (see DashboardLogic.computeTotals).
-  // For manual checks: ?state=error fails the load, ?state=empty uses no use cases.
-  function loadTotals() {
-    var state = new URLSearchParams(window.location.search).get('state');
-    return new Promise(function (resolve, reject) {
-      setTimeout(function () {
-        if (state === 'error') {
-          reject(new Error('Simulated load failure'));
-          return;
-        }
-        var rows = state === 'empty' ? [] : (window.SAMPLE_USE_CASES || []);
-        resolve(L.computeTotals(rows));
-      }, 400);
+  // Real totals from the database function dashboard_totals() (migration
+  // 20261215120000_dashboard_totals.sql). It returns totals only, never rows, so it also works
+  // for logged-out visitors. client: a supabase-js client; default the shared one from
+  // js/supabase-client.js. Rejects when Supabase is not configured or the call fails.
+  function loadTotals(client) {
+    return Promise.resolve().then(function () {
+      var supabase = client || (window.SupabaseClient && window.SupabaseClient.get());
+      if (!supabase) throw new Error('Supabase is not configured (see js/config.js).');
+      return supabase.rpc('dashboard_totals');
+    }).then(function (result) {
+      if (result && result.error) throw result.error;
+      return L.normalizeTotals(result && result.data);
     });
   }
 

@@ -448,11 +448,12 @@
     '<div><button type="button" data-view-toggle aria-pressed="false">Show charts</button>' +
     '<p data-view-note hidden></p><div data-dashboard></div></div>';
 
-  var DASH_ROWS = [
-    { status: 'In use', ai_tool: 'Claude', hours_saved_per_week: 3, user_id: 'u1', department: { name: 'IT' } },
-    { status: 'In use', ai_tool: 'Claude', hours_saved_per_week: 1.5, user_id: 'u2', department: { name: 'HR' } },
-    { status: 'Testing', ai_tool: 'ChatGPT', hours_saved_per_week: 8, user_id: 'u2', department: { name: 'HR' } }
-  ];
+  // What dashboard_totals() returns for three use cases (the service normalises it).
+  var DASH_TOTALS = DashboardLogic.computeTotals([
+    { status: 'In use', ai_tool: 'Claude', hours: 3, author: 'u1', department: 'IT' },
+    { status: 'In use', ai_tool: 'Claude', hours: 1.5, author: 'u2', department: 'HR' },
+    { status: 'Testing', ai_tool: 'ChatGPT', hours: 8, author: 'u2', department: 'HR' }
+  ]);
 
   function FakeChart(canvas, config) {
     this.canvas = canvas;
@@ -466,7 +467,7 @@
   function startDashboard(wrap, chart, view) {
     FakeChart.instances = [];
     var deps = {
-      service: { dashboardRows: spy(Promise.resolve(DASH_ROWS.slice())) },
+      service: { dashboardTotals: spy(Promise.resolve(DASH_TOTALS)) },
       Chart: chart
     };
     if (view) deps.view = view;

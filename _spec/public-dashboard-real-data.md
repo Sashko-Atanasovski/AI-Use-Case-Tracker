@@ -90,13 +90,14 @@ Dark mode with a greenish color palette. Use these colors (as CSS variables):
 
 ## Open Questions
 
-- What should the database return: one function (for example `public_dashboard_totals()`) that returns the finished totals as JSON, or anonymous rows (status, tool, department name, hours, and an anonymised author key) that the page totals with the existing `computeTotals`? The first exposes less. The second reuses more code.
-- Should the manager's Team dashboard switch to the same function, so both dashboards always use one source of truth, or keep reading rows directly as it does now?
-- Is it acceptable for logged-out visitors to see the department names and the number of distinct people (the "by N people in M departments" note), or should those be hidden publicly?
-- Should `js/sample-data.js` be deleted from the repo, or kept for the browser tests and `?state=empty` / `?state=error` manual checks?
-- Should the numbers load only once when the page opens (as today), or refresh on a timer or when the tab regains focus?
-- Should logged-out visitors get the totals only from the function, with no other new anon grants? (This is the current plan.)
-- The seed data (`claude/feature/seed-data-10-use-cases`) is not merged into `main` yet. Should this feature wait for it, so the numbers can be checked against the 14 demo use cases (18.5 h In use)?
+None left. Decided with the user on 2026-12-14:
+
+- **Data shape:** one function, `public.dashboard_totals()`, returns the finished totals as JSON in the `computeTotals` shape. No rows leave the database.
+- **Team dashboard:** switches to the same function, so both dashboards have one source of truth. Its cards, tables and charts stay as they are.
+- **`js/sample-data.js`:** moved to `tests/sample-data.js` as a test fixture. The `?state=` preview switches are removed.
+- **Public details:** department names and the "by N people" count stay public (departments are already readable when logged out). No other new anon grants.
+- **Refresh:** the numbers load once when the page opens, as before.
+- **Seed data:** not required for this feature. The function works on any data; with the 14-row seed the dashboards show 18.5 h.
 
 ## Testing Guidelines
 

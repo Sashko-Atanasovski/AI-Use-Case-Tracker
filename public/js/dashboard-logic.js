@@ -23,13 +23,35 @@
     return String(rounded) + ' h';
   }
 
+  // A count from the database: a whole number of 0 or more.
+  function toCount(value) {
+    var n = Math.round(Number(value));
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+
+  // { name: hours } -> [{ department, hours }], above 0 only, highest first (ties by name).
+  function departmentList(deptHours) {
+    return Object.keys(deptHours)
+      .map(function (name) { return { department: name, hours: roundSum(deptHours[name]) }; })
+      .filter(function (d) { return d.hours > 0; })
+      .sort(function (a, b) { return b.hours - a.hours || a.department.localeCompare(b.department); });
+  }
+
+  // { tool: count } -> [{ tool, count }]: known tools first, in their fixed order, then any others.
+  function toolList(toolCounts) {
+    var names = TOOLS.filter(function (t) { return toolCounts[t]; })
+      .concat(Object.keys(toolCounts).filter(function (t) { return TOOLS.indexOf(t) === -1 && toolCounts[t]; }));
+    return names.map(function (t) { return { tool: t, count: toolCounts[t] }; });
+  }
+
   // 1, "person", "people" -> "1 person"; 3 -> "3 people"
   function plural(count, one, many) {
     return count + ' ' + (count === 1 ? one : many);
   }
 
   // rows: [{ status, ai_tool, department, hours, author }]
-  // Returns the totals object the page renders. A future database function can return this same shape.
+  // Returns the totals object the pages render. The database function dashboard_totals()
+  // returns the same shape (see normalizeTotals).
   function computeTotals(rows) {
     rows = rows || [];
 
@@ -67,15 +89,6 @@
       }
     });
 
-    var byDepartment = Object.keys(deptHours)
-      .map(function (name) { return { department: name, hours: roundSum(deptHours[name]) }; })
-      .filter(function (d) { return d.hours > 0; })
-      .sort(function (a, b) { return b.hours - a.hours || a.department.localeCompare(b.department); });
-
-    // Known tools first, in their fixed order, then any unexpected values.
-    var toolNames = TOOLS.filter(function (t) { return toolCounts[t]; })
-      .concat(Object.keys(toolCounts).filter(function (t) { return TOOLS.indexOf(t) === -1; }));
-
     return {
       inUseHours: roundSum(inUseHours),
       inUseCount: inUseCount,
@@ -84,8 +97,58 @@
       people: Object.keys(people).length,
       departments: Object.keys(departments).length,
       byStatus: STATUSES.map(function (s) { return { status: s, count: statusCounts[s] }; }),
-      byDepartment: byDepartment,
-      byTool: toolNames.map(function (t) { return { tool: t, count: toolCounts[t] }; })
+      byDepartment: departmentList(deptHours),
+      byTool: toolList(toolCounts)
+    };
+  }
+
+  function asArray(value) {
+    return Array.isArray(value) ? value : [];
+  }
+
+  // The JSON from the database function dashboard_totals() -> exactly the computeTotals shape,
+  // with the same rules (all four statuses, departments above 0 sorted, tools in order), so the
+  // cards never depend on how the database ordered or typed things. Throws on anything that is
+  // not a totals object, so the page shows its error state instead of zeros.
+  function normalizeTotals(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error('The dashboard totals have an unexpected format.');
+    }
+
+    var statusCounts = {};
+    STATUSES.forEach(function (s) { statusCounts[s] = 0; });
+    asArray(raw.byStatus).forEach(function (item) {
+      if (item && Object.prototype.hasOwnProperty.call(statusCounts, item.status)) {
+        statusCounts[item.status] = toCount(item.count);
+      }
+    });
+
+    var deptHours = {};
+    asArray(raw.byDepartment).forEach(function (item) {
+      if (item && item.department) {
+        var name = String(item.department);
+        deptHours[name] = (deptHours[name] || 0) + toHours(item.hours);
+      }
+    });
+
+    var toolCounts = {};
+    asArray(raw.byTool).forEach(function (item) {
+      if (item && item.tool) {
+        var tool = String(item.tool);
+        toolCounts[tool] = (toolCounts[tool] || 0) + toCount(item.count);
+      }
+    });
+
+    return {
+      inUseHours: roundSum(toHours(raw.inUseHours)),
+      inUseCount: toCount(raw.inUseCount),
+      allHours: roundSum(toHours(raw.allHours)),
+      total: toCount(raw.total),
+      people: toCount(raw.people),
+      departments: toCount(raw.departments),
+      byStatus: STATUSES.map(function (s) { return { status: s, count: statusCounts[s] }; }),
+      byDepartment: departmentList(deptHours),
+      byTool: toolList(toolCounts)
     };
   }
 
@@ -132,6 +195,7 @@
     formatHours: formatHours,
     plural: plural,
     computeTotals: computeTotals,
+    normalizeTotals: normalizeTotals,
     departmentBars: departmentBars,
     rankTools: rankTools
   };
