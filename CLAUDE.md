@@ -32,7 +32,7 @@ Shared by every page:
 Pages in `public/`:
 
 - **`index.html`: public dashboard** (`optional`). Eyebrow, h1 "AI Use Case Tracker", lead (no badge). Three total cards: Hours saved / week (In use only), Hours logged / week (all statuses), Use cases logged. A breakdown follows: use cases by status, hours saved by department, and the most used AI tools. Real data comes from the database function `dashboard_totals()` (totals only, so it also works logged out), via `Dashboard.loadTotals` and `DashboardLogic.normalizeTotals`. The 14 sample rows now live in `tests/sample-data.js` as a test fixture only.
-- **`login.html`** (`guest`). A centred card with h1 "Log in", email, password with a show/hide toggle, a full-width primary "Log in" button, and a "Register" link. Below it is the **Demo account** box with the demo manager's email and password. This box is a grading requirement: never remove it.
+- **`login.html`** (`guest`). A centred card with h1 "Log in", email, password with a show/hide toggle, a full-width primary "Log in" button, and a "Register" link. The user removed the **Demo account** box (14 Dec 2026). The brief still asks for the demo manager's email and password on the login page, so check with the user before grading.
 - **`register.html`** (`guest`). h1 "Create account" with full name, email, department (dropdown loaded from `departments`), password (hint "At least 6 characters") and confirm password, both with show/hide. Then a full-width "Create account" button and a "Log in" link.
 - **`my-use-cases.html`: employee landing page** (`employee`):
   - h1 "My AI use cases" plus lead.
