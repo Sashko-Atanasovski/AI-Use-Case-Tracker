@@ -64,9 +64,12 @@
     return { data: { full_name: fullName, role: role }, error: null };
   }
 
+  // opts.pageUrl: the page the service thinks it runs on. Defaults to a file:// page, where
+  // sign-up sends no emailRedirectTo, so results don't depend on how tests/index.html is opened.
   function service(opts) {
     var client = fakeClient(opts);
-    var svc = AuthService.create(client);
+    var pageUrl = opts && opts.pageUrl !== undefined ? opts.pageUrl : 'file:///C:/app/public/register.html';
+    var svc = AuthService.create(client, { pageUrl: pageUrl });
     svc.client = client;
     return svc;
   }
@@ -163,6 +166,54 @@
         options: { data: { full_name: 'Ana Petrovska', department_id: 'd-hr' } }
       }]);
     });
+  });
+
+  // ---- sign-up confirmation link (see _spec/signup-confirm-redirect.md) ----------------
+
+  test('confirm link: points to my-use-cases.html on the same site and folder', function () {
+    assertEqual(AuthService.confirmRedirectUrl('https://aiusecasetracker.netlify.app/register.html'),
+      'https://aiusecasetracker.netlify.app/my-use-cases.html');
+    assertEqual(AuthService.confirmRedirectUrl('https://aiusecasetracker.netlify.app/'),
+      'https://aiusecasetracker.netlify.app/my-use-cases.html', 'site root');
+    assertEqual(AuthService.confirmRedirectUrl('http://localhost:8080/public/register.html?x=1#top'),
+      'http://localhost:8080/public/my-use-cases.html', 'subfolder, query and hash dropped');
+  });
+
+  test('confirm link: none for file:// pages or an invalid URL', function () {
+    assertEqual(AuthService.confirmRedirectUrl('file:///C:/app/public/register.html'), null);
+    assertEqual(AuthService.confirmRedirectUrl('not a url'), null);
+    assertEqual(AuthService.confirmRedirectUrl(''), null);
+  });
+
+  test('sign-up from the live site asks Supabase to send the link to my-use-cases.html', function () {
+    var svc = service({ pageUrl: 'https://aiusecasetracker.netlify.app/register.html' });
+    return svc.signUp('ana@co.com', 'abcdef', 'Ana Petrovska', 'd-hr').then(function () {
+      assertEqual(svc.client.calls[0], ['signUp', {
+        email: 'ana@co.com',
+        password: 'abcdef',
+        options: {
+          data: { full_name: 'Ana Petrovska', department_id: 'd-hr' },
+          emailRedirectTo: 'https://aiusecasetracker.netlify.app/my-use-cases.html'
+        }
+      }]);
+    });
+  });
+
+  test('sign-up from a file:// page sends no emailRedirectTo', function () {
+    var svc = service({ pageUrl: 'file:///C:/app/public/register.html' });
+    return svc.signUp('ana@co.com', 'abcdef', 'Ana', 'd-hr').then(function () {
+      assert(!('emailRedirectTo' in svc.client.calls[0][1].options), 'no emailRedirectTo');
+    });
+  });
+
+  test('email link errors in the URL hash become a message; other hashes do not', function () {
+    var expired = '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired';
+    assertEqual(AuthService.linkErrorFrom(expired), M.linkExpired);
+    assertEqual(AuthService.linkErrorFrom('error_code=otp_expired'), M.linkExpired, 'without #');
+    assertEqual(AuthService.linkErrorFrom('#access_token=abc&refresh_token=def&type=signup'), null, 'successful link');
+    assertEqual(AuthService.linkErrorFrom('#top'), null, 'plain anchor');
+    assertEqual(AuthService.linkErrorFrom(''), null);
+    assertEqual(AuthService.linkErrorFrom(undefined), null);
   });
 
   test('departments are read from the departments table, sorted by name', function () {
@@ -394,6 +445,50 @@
         assertEqual(AuthService.takeNotice(), M.profile, 'notice for the login page');
         assert(wrap.querySelector('[data-auth-content]').hidden, 'content hidden');
       }, function (e) { console.error = original; throw e; });
+    });
+  });
+
+  test('page guard: an expired confirmation link goes to login with a notice', function () {
+    return withFixture(APP_PAGE, function (wrap) {
+      var navigate = recorder();
+      AuthService.takeNotice(); // start clean
+      return PageGuard.check(wrap, 'employee', {
+        service: service({ session: null }),
+        navigate: navigate,
+        hash: '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired'
+      }).then(function (outcome) {
+        assertEqual(outcome, 'redirect:login.html');
+        assertEqual(AuthService.takeNotice(), M.linkExpired, 'notice for the login page');
+        assert(wrap.querySelector('[data-auth-content]').hidden, 'content hidden');
+      });
+    });
+  });
+
+  test('page guard: a working confirmation link shows the page, no notice', function () {
+    return withFixture(APP_PAGE, function (wrap) {
+      AuthService.takeNotice(); // start clean
+      return PageGuard.check(wrap, 'employee', {
+        service: service({ session: EMPLOYEE_SESSION }),
+        navigate: recorder(),
+        hash: '#access_token=abc&refresh_token=def&type=signup'
+      }).then(function (outcome) {
+        assertEqual(outcome, 'shown');
+        assertEqual(AuthService.takeNotice(), null, 'no notice');
+      });
+    });
+  });
+
+  test('page guard: logged out without a link error -> login.html with no notice', function () {
+    return withFixture(APP_PAGE, function (wrap) {
+      AuthService.takeNotice(); // start clean
+      return PageGuard.check(wrap, 'employee', {
+        service: service({ session: null }),
+        navigate: recorder(),
+        hash: ''
+      }).then(function (outcome) {
+        assertEqual(outcome, 'redirect:login.html');
+        assertEqual(AuthService.takeNotice(), null, 'no notice');
+      });
     });
   });
 

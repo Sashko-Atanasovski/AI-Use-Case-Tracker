@@ -94,8 +94,10 @@
   // ---- the check ----
 
   // Resolves to what happened: 'shown', 'redirect:<page>', 'stay' or 'error'.
+  // deps.hash: the URL hash (default window.location.hash), read before supabase-js clears it.
   function check(root, mode, deps) {
     deps = deps || {};
+    var linkError = S.linkErrorFrom('hash' in deps ? deps.hash : window.location.hash);
     var service = 'service' in deps ? deps.service : S.fromConfig();
     var navigate = deps.navigate || defaultNavigate;
 
@@ -112,7 +114,11 @@
 
     return service.loadCurrent().then(function (current) {
       if (isProtected) {
-        if (!current) return go(S.PAGES.login);
+        if (!current) {
+          // An expired or used confirmation link lands here with no session: tell the user why.
+          if (linkError) S.setNotice(linkError);
+          return go(S.PAGES.login);
+        }
         if (mode === 'manager' && current.profile.role !== 'manager') {
           return go(S.landingPageFor(current.profile.role));
         }

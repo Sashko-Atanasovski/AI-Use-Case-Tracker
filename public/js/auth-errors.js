@@ -7,6 +7,7 @@
     invalidCredentials: 'Email or password is incorrect.',
     emailExists: 'An account with this email already exists. Log in instead.',
     emailNotConfirmed: 'Confirm your email before logging in.',
+    linkExpired: 'This email link is invalid or has expired. Log in, or register again to get a new link.',
     weakPassword: 'Choose a stronger password (at least 6 characters).',
     network: 'Can’t reach the server. Check your connection and try again.',
     notConfigured: 'The app is not configured yet: the Supabase URL and key are missing. Please try again later.',
