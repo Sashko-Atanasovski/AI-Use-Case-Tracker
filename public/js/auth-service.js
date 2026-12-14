@@ -7,6 +7,7 @@
   var E = window.AuthErrors;
 
   var PAGES = {
+    home: 'index.html',
     login: 'login.html',
     employee: 'my-use-cases.html',
     manager: 'review.html'
