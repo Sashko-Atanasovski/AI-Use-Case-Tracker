@@ -21,6 +21,10 @@
   }
 
   // ---- header ----
+  // Pages that work logged in and out (the public dashboard) mark their header items:
+  //   data-auth-when="in" / "out"   shown only when logged in / logged out
+  //   data-app-class="<class>"      class added while logged in, so the header looks like
+  //                                 the other logged-in pages (e.g. nav--app)
 
   function fillHeader(root, current) {
     var isManager = current.profile.role === 'manager';
@@ -35,12 +39,30 @@
       node.classList.toggle('role-badge--manager', isManager);
     });
     all(root, '[data-manager-only]').forEach(function (node) { node.hidden = !isManager; });
-    all(root, '[data-landing-link]').forEach(function (node) {
-      node.setAttribute('href', S.landingPageFor(current.profile.role));
-      node.textContent = isManager ? 'Review' : 'My use cases';
-    });
     all(root, '[data-auth-when="in"]').forEach(function (node) { node.hidden = false; });
     all(root, '[data-auth-when="out"]').forEach(function (node) { node.hidden = true; });
+    all(root, '[data-app-class]').forEach(function (node) {
+      node.classList.add(node.getAttribute('data-app-class'));
+    });
+  }
+
+  // The logged-out header. Also undoes fillHeader, e.g. after logging out in another tab
+  // and coming back with the Back button.
+  function showLoggedOut(root) {
+    all(root, '[data-user-name]').forEach(function (node) {
+      node.textContent = '';
+      node.removeAttribute('title');
+    });
+    all(root, '[data-user-role]').forEach(function (node) {
+      node.textContent = '';
+      node.classList.remove('role-badge--manager');
+    });
+    all(root, '[data-manager-only]').forEach(function (node) { node.hidden = true; });
+    all(root, '[data-auth-when="in"]').forEach(function (node) { node.hidden = true; });
+    all(root, '[data-auth-when="out"]').forEach(function (node) { node.hidden = false; });
+    all(root, '[data-app-class]').forEach(function (node) {
+      node.classList.remove(node.getAttribute('data-app-class'));
+    });
   }
 
   function showContent(root) {
@@ -110,7 +132,11 @@
     var isProtected = mode === 'employee' || mode === 'manager';
 
     // Not configured: protected pages go to login, which explains the problem.
-    if (!service) return Promise.resolve(isProtected ? go(S.PAGES.login) : 'stay');
+    if (!service) {
+      if (isProtected) return Promise.resolve(go(S.PAGES.login));
+      showLoggedOut(root);
+      return Promise.resolve('stay');
+    }
 
     return service.loadCurrent().then(function (current) {
       if (isProtected) {
@@ -127,7 +153,10 @@
         announceReady(root, current);
         return 'shown';
       }
-      if (!current) return 'stay';
+      if (!current) {
+        showLoggedOut(root);
+        return 'stay';
+      }
       if (mode === 'guest') return go(S.landingPageFor(current.profile.role));
       fillHeader(root, current); // optional
       return 'stay';
@@ -136,21 +165,26 @@
       var message = (err && err.userMessage) || E.MESSAGES.generic;
 
       // Network trouble: say so and keep the session, so a reload can work.
+      // Public pages stay usable with the logged-out header.
       if (message === E.MESSAGES.network) {
         if (isProtected) showLoadingError(root, message);
+        else showLoggedOut(root);
         return 'error';
       }
 
       // Logged in, but the profile is missing or unreadable: log out so the user isn't stuck.
       return service.signOut().catch(function () {}).then(function () {
-        if (!isProtected) return 'stay';
+        if (!isProtected) {
+          showLoggedOut(root);
+          return 'stay';
+        }
         S.setNotice(message);
         return go(S.PAGES.login);
       });
     });
   }
 
-  window.PageGuard = { check: check, logout: logout, fillHeader: fillHeader };
+  window.PageGuard = { check: check, logout: logout, fillHeader: fillHeader, showLoggedOut: showLoggedOut };
 
   function start() {
     var mode = document.body.getAttribute('data-auth');

@@ -719,6 +719,11 @@ h1 {
   color: var(--color-text);
 }
 
+/* Logged in on the public dashboard: keep "Dashboard" on phones, like the other app headers. */
+.nav--app .nav-link--secondary {
+  display: inline-flex;
+}
+
 .role-badge {
   display: inline-flex;
   align-items: center;

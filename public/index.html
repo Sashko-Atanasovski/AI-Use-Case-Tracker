@@ -12,7 +12,7 @@
 </head>
 <body data-auth="optional">
   <header class="site-header">
-    <nav class="nav" aria-label="Main">
+    <nav class="nav" aria-label="Main" data-app-class="nav--app">
       <a class="brand" href="index.html">
         <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
           <rect class="logo-bg" width="28" height="28" rx="8"></rect>
@@ -20,12 +20,18 @@
         </svg>
         <span>AI Use-Case Tracker</span>
       </a>
-      <div class="nav-links">
-        <a class="nav-link nav-link--secondary" href="index.html" aria-current="page">Dashboard</a>
+      <!-- Logged out: Dashboard, Register, Log in. Logged in: the same header as the other
+           logged-in pages (links by role, role badge, name, Log out). js/page-guard.js
+           switches between them; Register and Log in stay hidden until the check is done. -->
+      <div class="nav-links" data-app-class="nav-links--app">
+        <a class="nav-link" href="review.html" data-manager-only hidden>Review</a>
         <a class="nav-link" href="manager-dashboard.html" data-manager-only hidden>Team dashboard</a>
-        <a class="nav-link" href="register.html" data-auth-when="out">Register</a>
-        <a class="btn btn-primary" href="login.html" data-auth-when="out">Log in</a>
-        <a class="btn btn-primary" href="my-use-cases.html" data-landing-link data-auth-when="in" hidden>My use cases</a>
+        <a class="nav-link" href="my-use-cases.html" data-auth-when="in" hidden>My use cases</a>
+        <a class="nav-link nav-link--secondary" href="index.html" aria-current="page">Dashboard</a>
+        <a class="nav-link" href="register.html" data-auth-when="out" hidden>Register</a>
+        <a class="btn btn-primary" href="login.html" data-auth-when="out" hidden>Log in</a>
+        <span class="role-badge" data-user-role data-auth-when="in" hidden></span>
+        <span class="user-name" data-user-name data-auth-when="in" hidden></span>
         <button class="btn btn-secondary" type="button" data-logout data-auth-when="in" hidden>Log out</button>
       </div>
     </nav>
