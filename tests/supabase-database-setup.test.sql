@@ -279,10 +279,11 @@ reset role;
 select set_config('request.jwt.claims', '{"sub": "a0000000-0000-4000-8000-0000000000a1", "role": "authenticated"}', true);
 set local role authenticated;
 
-select public._test_equals('employee can still edit a reviewed use case (unchanged status may be sent)',
-  $q$update public.use_cases set title = 'Summarise tickets v2', hours_saved_per_week = 3, status = 'In use'
-     where id = 'e0000000-0000-4000-8000-000000000001'
-     returning title || ' / ' || status$q$, 'Summarise tickets v2 / In use');
+-- Changed by employee-manager-features (migration 20261214120000_use_case_images_review_lock.sql):
+-- once reviewed, the author can no longer edit the use case.
+select public._test_rowcount('employee cannot edit a reviewed use case (review lock, 0 rows)',
+  $q$update public.use_cases set title = 'Summarise tickets v2', hours_saved_per_week = 3
+     where id = 'e0000000-0000-4000-8000-000000000001'$q$, 0);
 
 select public._test_equals('employee can read the manager comment on their use case',
   $q$select manager_comment from public.use_cases where id = 'e0000000-0000-4000-8000-000000000001'$q$, 'Great, roll it out');

@@ -56,6 +56,20 @@
     });
   }
 
+  // Page scripts (my-use-cases.js, review.js, …) start from this event, so they don't
+  // fetch the session and profile a second time. detail = { user, profile }.
+  function announceReady(root, current) {
+    var target = root.dispatchEvent ? root : document;
+    var event;
+    try {
+      event = new CustomEvent('auth:ready', { detail: current, bubbles: true });
+    } catch (e) {
+      event = document.createEvent('CustomEvent');
+      event.initCustomEvent('auth:ready', true, false, current);
+    }
+    target.dispatchEvent(event);
+  }
+
   // ---- log out ----
 
   function bindLogout(root, service, navigate) {
@@ -104,6 +118,7 @@
         }
         fillHeader(root, current);
         showContent(root);
+        announceReady(root, current);
         return 'shown';
       }
       if (!current) return 'stay';

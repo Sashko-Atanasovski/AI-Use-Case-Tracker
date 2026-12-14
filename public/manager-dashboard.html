@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team dashboard · AI Use-Case Tracker</title>
+  <meta name="description" content="Hours saved with AI across the team: by status, department and tool.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<!-- Manager dashboard. Managers only: js/page-guard.js sends employees to my-use-cases.html.
+     Real data: RLS lets managers read every use case. Tables by default; "Show charts"
+     switches the breakdowns to Chart.js bar charts. -->
+<body data-auth="manager">
+  <header class="site-header">
+    <nav class="nav nav--app" aria-label="Main">
+      <a class="brand" href="index.html">
+        <svg class="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+          <rect class="logo-bg" width="28" height="28" rx="8"></rect>
+          <path class="logo-line" d="M8 18l4-8 4 6 4-4"></path>
+        </svg>
+        <span>AI Use-Case Tracker</span>
+      </a>
+      <div class="nav-links nav-links--app">
+        <a class="nav-link" href="review.html">Review</a>
+        <a class="nav-link" href="manager-dashboard.html" aria-current="page">Team dashboard</a>
+        <a class="nav-link" href="my-use-cases.html">My use cases</a>
+        <a class="nav-link" href="index.html">Dashboard</a>
+        <span class="role-badge" data-user-role></span>
+        <span class="user-name" data-user-name></span>
+        <button class="btn btn-secondary" type="button" data-logout>Log out</button>
+      </div>
+    </nav>
+  </header>
+
+  <p class="page-loading" data-auth-loading role="status">Loading…</p>
+
+  <main class="page page--app" id="manager-dashboard-app" data-auth-content hidden>
+    <div class="intro intro--row">
+      <div class="intro-text">
+        <h1 class="app-title">Team dashboard</h1>
+        <p class="lead">Hours your team saves with AI each week. Only use cases with status In use count as hours saved.</p>
+      </div>
+      <div class="view-toggle">
+        <button class="btn btn-primary btn-icon" type="button" data-view-toggle aria-pressed="false" disabled>Show charts</button>
+        <p class="view-note" data-view-note role="status" hidden></p>
+      </div>
+    </div>
+
+    <div class="dashboard" data-dashboard></div>
+  </main>
+
+  <footer class="site-footer">
+    AI Use-Case Tracker · <a href="https://github.com/Sashko-Atanasovski/AI-Use-Case-Tracker" target="_blank" rel="noopener">Source on GitHub</a>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <!-- Chart.js 4.6.3, pinned with its SRI hash. Only used after "Show charts". -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/auth-errors.js"></script>
+  <script src="js/auth-service.js"></script>
+  <script src="js/page-guard.js"></script>
+  <script src="js/dashboard-logic.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/use-case-logic.js"></script>
+  <script src="js/use-case-service.js"></script>
+  <script src="js/ui-helpers.js"></script>
+  <script src="js/manager-dashboard.js"></script>
+</body>
+</html>

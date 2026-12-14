@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 AI Use-Case Tracker: a web app where employees log how they use AI at work and a manager reviews them. The dashboard shows weekly hours saved by AI, by tool and by department. Backend is Supabase (Auth + Postgres with RLS). Hosting is Netlify, which auto-deploys from `main`. The full brief is `../AI_Use-Case_Tracker_Project_Spec_2026-12-08_08-54-09.pdf`, one level above this repo.
 
-Current state: no application code yet. The repo holds only the `/spec` skill and the spec template.
+Current state: the app is built as static pages in `public/` (auth, employee use cases, manager review, manager dashboard), with SQL migrations in `supabase/migrations/` and browser tests in `tests/` (open `tests/index.html`). See "Page designs" below for every page.
 
 ## Rules (from the user; these override the course brief)
 
@@ -15,6 +15,46 @@ Current state: no application code yet. The repo holds only the `/spec` skill an
 - **Never open, approve or merge pull requests.** The user merges manually on GitHub.
 - `main` must always be deployable.
 - UI uses the greenish dark mode palette in `_spec/template.md` (Design section), as CSS variables (`--color-bg`, `--color-primary`, etc.). Do not change it.
+
+## Page designs (keep this section up to date)
+
+**Rule:** any change to a page's layout, sections, controls, nav or responsive behaviour must update this section in the same change. Add new pages here when they are created. The source designs for the logged-in pages are in the design canvas artifact "AI Use-Case Tracker: main page designs" (`https://claude.ai/artifact/Rt8kbV2otfHotTAzbGjLXB`): artboards "Employee: My use cases (logged in)", "Manager: Review queue (logged in)", "Employee phone" and "Dashboard". Where the app and the canvas differ, the notes below win. One difference already exists: the employee page has no "Log a use case" button, by the user's choice.
+
+Shared by every page:
+
+- Sticky header with the logo, "AI Use-Case Tracker" and nav links (the current page uses `aria-current="page"`). Logged-in pages also show a role badge, the user's name and "Log out". The footer links to the GitHub repo.
+- `<body data-auth="…">` drives `js/page-guard.js`. `guest` is login/register, `optional` is the public dashboard, `employee` is any logged-in user, and `manager` is managers only (employees get sent to `my-use-cases.html`).
+- Styles live only in `public/css/styles.css` and use the palette variables. Fonts are Inter (body) and Space Grotesk (headings).
+- The page is at most 1280px wide. Breakpoints are 640px (tablet) and 1024px (laptop), and the layout must work at 360px with no sideways scroll. Tap targets are at least 44px.
+- Status is always written out. Pills (`.status-badge--idea|testing|in-use|rejected`) are tinted with `color-mix()`: Idea neutral, Testing warning, In use primary, Rejected error.
+- The DOM is built with `textContent`/`createElement` (helpers in `js/ui-helpers.js`, including `icon()`/`iconButton()`), never `innerHTML` with data.
+
+Pages in `public/`:
+
+- **`index.html`: public dashboard** (`optional`). Eyebrow, h1 "AI Use Case Tracker", lead, and a "Sample data" badge (remove it once real data is used). Three total cards: Hours saved / week (In use only), Hours logged / week (all statuses), Use cases logged. A breakdown follows: use cases by status, hours saved by department, and the most used AI tools. Data still comes from `js/sample-data.js`.
+- **`login.html`** (`guest`). A centred card with h1 "Log in", email, password with a show/hide toggle, a full-width primary "Log in" button, and a "Register" link. Below it is the **Demo account** box with the demo manager's email and password. This box is a grading requirement: never remove it.
+- **`register.html`** (`guest`). h1 "Create account" with full name, email, department (dropdown loaded from `departments`), password (hint "At least 6 characters") and confirm password, both with show/hide. Then a full-width "Create account" button and a "Log in" link.
+- **`my-use-cases.html`: employee landing page** (`employee`):
+  - h1 "My AI use cases" plus lead.
+  - Four summary cards: Hours saved / week (In use only, in primary colour), Logged, Waiting for review (Idea or Testing), In use. They show 2×2 on phones and 4 across from 640px.
+  - A two-column flex layout. On the **left** is the always-visible form card "Log a new use case" / "Takes under a minute.":
+    - fields: Title; Problem it solves (textarea); AI tool as round radio pills; Department and Hours saved / week side by side (stacked on phones); optional image;
+    - a note box saying new entries start as Idea;
+    - a full-width 48px "Save use case" button.
+  - Edit uses the same form: heading "Edit use case", green border, read-only status and comment, "Save changes" and "Cancel editing". There is **no "Log a use case" button**.
+  - On the **right** is "Logged by me" / "Newest first", a table in a card. Columns: Use case (title + problem + "View image"), Tool, Hrs/wk, Status pill, Manager comment ("—" when empty), and edit/delete icon buttons. A reviewed row shows a lock and "Reviewed" instead. The row being edited is highlighted.
+  - Phones (<640px): the form sits above the list. Rows become cards: title + pill, "Tool · N h / week", a "Manager: …" comment box, then actions.
+  - From 1024px the form is sticky.
+- **`review.html`: manager landing page** (`manager`):
+  - h1 "Team AI use cases" plus lead, with a green **"Preview charts"** button (chart icon) at the top right that links to `manager-dashboard.html?view=charts`.
+  - Section "Review queue" with filters on the right: Search (title or author), Status, Department (loaded from the database).
+  - A table in a card. Columns: Author (name + department), Use case (title + "Logged 12 Dec" + problem + "View image"), Tool, Hrs/wk, Status `<select>` tinted by status, Manager comment (input, max 500) + Save button. Save is primary when something changed, and an outlined "Saved" otherwise.
+  - Footer: "Showing X of Y, newest first" + "Show more" (10 rows per page).
+  - Below 1024px the rows become cards. On tablets the status select sits at the top right of each card.
+- **`manager-dashboard.html`: Team dashboard** (`manager`):
+  - h1 "Team dashboard" plus lead, with a green "Show charts" / "Show tables" toggle (with icon).
+  - The same three total cards as the public dashboard, then status, department and tool breakdowns. These are tables by default and Chart.js bar charts after the toggle, with values written on the bars.
+  - `?view=charts` opens on the charts. If Chart.js fails to load, the tables stay and a note says so.
 
 ## Spec workflow
 

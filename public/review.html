@@ -25,6 +25,7 @@
       </a>
       <div class="nav-links nav-links--app">
         <a class="nav-link" href="review.html" aria-current="page">Review</a>
+        <a class="nav-link" href="manager-dashboard.html">Team dashboard</a>
         <a class="nav-link" href="my-use-cases.html">My use cases</a>
         <a class="nav-link" href="index.html">Dashboard</a>
         <span class="role-badge" data-user-role></span>
@@ -36,15 +37,51 @@
 
   <p class="page-loading" data-auth-loading role="status">Loading…</p>
 
-  <main class="page" data-auth-content hidden>
-    <div class="intro">
-      <h1>Team AI use cases</h1>
-      <p class="lead">Everything your team has logged. Set a status and leave a comment for the author.</p>
+  <main class="page page--app" id="review-app" data-auth-content hidden>
+    <div class="intro intro--row">
+      <div class="intro-text">
+        <h1 class="app-title">Team AI use cases</h1>
+        <p class="lead">Everything your team has logged. Set a status and leave a comment for the author.</p>
+      </div>
+      <a class="btn btn-primary btn-icon" href="manager-dashboard.html?view=charts">
+        <svg class="icon" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 15V3"></path><path d="M3 15h12"></path><path d="M6 12V9"></path><path d="M9.5 12V6"></path><path d="M13 12V8"></path></svg>
+        Preview charts
+      </a>
     </div>
 
-    <section class="card coming-soon" aria-labelledby="soon-title">
-      <h2 class="card-title" id="soon-title">Coming soon</h2>
-      <p class="coming-soon-text">Soon you can see every use case with its author here, filter by status and department, change the status and add a comment.</p>
+    <section class="review-queue" aria-labelledby="review-queue-title">
+      <div class="queue-head">
+        <h2 class="section-title" id="review-queue-title">Review queue</h2>
+        <div class="queue-filters">
+          <div class="field field--compact">
+            <label class="label label--small" for="filter-search">Search</label>
+            <input class="input input--compact" id="filter-search" type="search" placeholder="Title or author" data-filter-search>
+          </div>
+          <div class="field field--compact">
+            <label class="label label--small" for="filter-status">Status</label>
+            <select class="input input--compact select" id="filter-status" data-filter-status>
+              <option value="">All statuses</option>
+              <option value="Idea">Idea</option>
+              <option value="Testing">Testing</option>
+              <option value="In use">In use</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="field field--compact">
+            <label class="label label--small" for="filter-department">Department</label>
+            <select class="input input--compact select" id="filter-department" data-filter-department>
+              <option value="">All departments</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div data-list></div>
+
+      <div class="queue-foot">
+        <span data-filter-count role="status"></span>
+        <button class="btn btn-secondary" type="button" data-show-more hidden>Show more</button>
+      </div>
     </section>
   </main>
 
@@ -58,5 +95,10 @@
   <script src="js/auth-errors.js"></script>
   <script src="js/auth-service.js"></script>
   <script src="js/page-guard.js"></script>
+  <script src="js/dashboard-logic.js"></script>
+  <script src="js/use-case-logic.js"></script>
+  <script src="js/use-case-service.js"></script>
+  <script src="js/ui-helpers.js"></script>
+  <script src="js/review.js"></script>
 </body>
 </html>
