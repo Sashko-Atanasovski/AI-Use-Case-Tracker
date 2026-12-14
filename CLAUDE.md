@@ -22,7 +22,7 @@ Current state: the app is built as static pages in `public/` (auth, employee use
 
 Shared by every page:
 
-- Sticky header with the logo, "AI Use-Case Tracker" and nav links (the current page uses `aria-current="page"`). Logged-in pages also show a role badge, the user's name and "Log out". The footer links to the GitHub repo.
+- Sticky header with the logo, "AI Use-Case Tracker" and nav links (the current page uses `aria-current="page"`). Logged-in pages also show a role badge, the user's name and "Log out", which signs out and goes to the public dashboard (`index.html`). The footer links to the GitHub repo.
 - `<body data-auth="…">` drives `js/page-guard.js`. `guest` is login/register, `optional` is the public dashboard, `employee` is any logged-in user, and `manager` is managers only (employees get sent to `my-use-cases.html`).
 - Styles live only in `public/css/styles.css` and use the palette variables. Fonts are Inter (body) and Space Grotesk (headings).
 - The page is at most 1280px wide. Breakpoints are 640px (tablet) and 1024px (laptop), and the layout must work at 360px with no sideways scroll. Tap targets are at least 44px.

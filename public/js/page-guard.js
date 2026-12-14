@@ -82,13 +82,13 @@
     });
   }
 
-  // Returns a Promise (used by tests). Goes to the login page even if sign-out fails.
+  // Returns a Promise (used by tests). Goes to the public dashboard (home) even if sign-out fails.
   function logout(button, service, navigate) {
     if (button) button.disabled = true;
     var done = service ? service.signOut().catch(function (err) {
       if (window.console) console.error('Log out failed:', err);
     }) : Promise.resolve();
-    return done.then(function () { navigate(S.PAGES.login); });
+    return done.then(function () { navigate(S.PAGES.home); });
   }
 
   // ---- the check ----

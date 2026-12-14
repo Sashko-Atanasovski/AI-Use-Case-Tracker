@@ -397,13 +397,13 @@
     });
   });
 
-  test('log out signs out and goes to login.html', function () {
+  test('log out signs out and goes to the home page (index.html)', function () {
     var navigate = recorder();
     var svc = service({ session: EMPLOYEE_SESSION });
     var button = document.createElement('button');
     return PageGuard.logout(button, svc, navigate).then(function () {
       assert(svc.client.names().indexOf('signOut') !== -1, 'signOut called');
-      assertEqual(navigate.urls, ['login.html']);
+      assertEqual(navigate.urls, ['index.html']);
       assert(button.disabled, 'button disabled');
     });
   });
