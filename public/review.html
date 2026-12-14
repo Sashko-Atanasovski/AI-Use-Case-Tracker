@@ -25,6 +25,7 @@
       </a>
       <div class="nav-links nav-links--app">
         <a class="nav-link" href="review.html" aria-current="page">Review</a>
+        <a class="nav-link" href="manager-dashboard.html">Team dashboard</a>
         <a class="nav-link" href="my-use-cases.html">My use cases</a>
         <a class="nav-link" href="index.html">Dashboard</a>
         <span class="role-badge" data-user-role></span>
@@ -36,16 +37,33 @@
 
   <p class="page-loading" data-auth-loading role="status">Loading…</p>
 
-  <main class="page" data-auth-content hidden>
+  <main class="page" id="review-app" data-auth-content hidden>
     <div class="intro">
       <h1>Team AI use cases</h1>
-      <p class="lead">Everything your team has logged. Set a status and leave a comment for the author.</p>
+      <p class="lead">Everything your team has logged. Set a status and leave a comment for the author. Once you review a use case, its author can no longer edit or delete it.</p>
     </div>
 
-    <section class="card coming-soon" aria-labelledby="soon-title">
-      <h2 class="card-title" id="soon-title">Coming soon</h2>
-      <p class="coming-soon-text">Soon you can see every use case with its author here, filter by status and department, change the status and add a comment.</p>
+    <section class="card filter-bar" aria-label="Filters">
+      <div class="field">
+        <label class="label" for="filter-status">Status</label>
+        <select class="input select" id="filter-status" data-filter-status>
+          <option value="">All statuses</option>
+          <option value="Idea">Idea</option>
+          <option value="Testing">Testing</option>
+          <option value="In use">In use</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="filter-department">Department</label>
+        <select class="input select" id="filter-department" data-filter-department>
+          <option value="">All departments</option>
+        </select>
+      </div>
+      <p class="filter-count" data-filter-count role="status"></p>
     </section>
+
+    <div class="review-list" data-list></div>
   </main>
 
   <footer class="site-footer">
@@ -58,5 +76,10 @@
   <script src="js/auth-errors.js"></script>
   <script src="js/auth-service.js"></script>
   <script src="js/page-guard.js"></script>
+  <script src="js/dashboard-logic.js"></script>
+  <script src="js/use-case-logic.js"></script>
+  <script src="js/use-case-service.js"></script>
+  <script src="js/ui-helpers.js"></script>
+  <script src="js/review.js"></script>
 </body>
 </html>

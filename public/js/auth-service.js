@@ -95,9 +95,10 @@
     }
 
     // RLS lets every user read their own profile row.
+    // department_id pre-selects the department in the "Log a use case" form.
     function getProfile(userId) {
       return call(function () {
-        return client.from('profiles').select('full_name, role').eq('id', userId).single();
+        return client.from('profiles').select('full_name, role, department_id').eq('id', userId).single();
       }).then(function (profile) {
         if (!profile) throw errorWith(E.MESSAGES.profile);
         return profile;

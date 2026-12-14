@@ -11,7 +11,8 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <!-- Employee landing page. Design: canvas "AI Use-Case Tracker: main page designs", artboard
-     "Employee: My use cases (logged in)". Behind login: js/page-guard.js checks the session. -->
+     "Employee: My use cases (logged in)". Behind login: js/page-guard.js checks the session.
+     RLS in the database is what protects the data (and the review lock). -->
 <body data-auth="employee">
   <header class="site-header">
     <nav class="nav nav--app" aria-label="Main">
@@ -24,6 +25,7 @@
       </a>
       <div class="nav-links nav-links--app">
         <a class="nav-link" href="review.html" data-manager-only hidden>Review</a>
+        <a class="nav-link" href="manager-dashboard.html" data-manager-only hidden>Team dashboard</a>
         <a class="nav-link" href="my-use-cases.html" aria-current="page">My use cases</a>
         <a class="nav-link" href="index.html">Dashboard</a>
         <span class="role-badge" data-user-role></span>
@@ -35,15 +37,92 @@
 
   <p class="page-loading" data-auth-loading role="status">Loading…</p>
 
-  <main class="page" data-auth-content hidden>
-    <div class="intro">
-      <h1>My AI use cases</h1>
-      <p class="lead">Log how you use AI at work. Your manager reviews each entry and sets its status.</p>
+  <main class="page" id="my-use-cases-app" data-auth-content hidden>
+    <div class="intro intro--row">
+      <div class="intro-text">
+        <h1>My AI use cases</h1>
+        <p class="lead">Log how you use AI at work. Your manager reviews each entry and sets its status. You can edit or delete a use case until it has been reviewed.</p>
+      </div>
+      <button class="btn btn-primary" type="button" data-open-form aria-expanded="false" aria-controls="use-case-form-card">Log a use case</button>
     </div>
 
-    <section class="card coming-soon" aria-labelledby="soon-title">
-      <h2 class="card-title" id="soon-title">Coming soon</h2>
-      <p class="coming-soon-text">Soon you can log a new use case here and see your own list, newest first, with its status and your manager's comment.</p>
+    <section class="card form-card" id="use-case-form-card" aria-labelledby="use-case-form-title" hidden>
+      <h2 class="card-title" id="use-case-form-title">Log a use case</h2>
+
+      <form class="uc-form" id="use-case-form" novalidate>
+        <div class="form-alert" data-form-alert hidden></div>
+
+        <div class="field">
+          <label class="label" for="uc-title">Title</label>
+          <input class="input" id="uc-title" name="title" type="text" maxlength="150" autocomplete="off" required>
+        </div>
+
+        <div class="field">
+          <label class="label" for="uc-problem">Problem it solves</label>
+          <textarea class="input textarea" id="uc-problem" name="problem" rows="4" maxlength="2000" required></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label class="label" for="uc-tool">AI tool used</label>
+            <select class="input select" id="uc-tool" name="aiTool" required>
+              <option value="">Choose a tool</option>
+              <option value="ChatGPT">ChatGPT</option>
+              <option value="Claude">Claude</option>
+              <option value="Copilot">Copilot</option>
+              <option value="Gemini">Gemini</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="label" for="uc-department">Department</label>
+            <select class="input select" id="uc-department" name="departmentId" required>
+              <option value="">Loading departments…</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="label" for="uc-hours">Hours saved per week</label>
+            <input class="input" id="uc-hours" name="hours" type="number" min="0" max="168" step="any" inputmode="decimal" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="uc-image">Image <span class="label-optional">(optional)</span></label>
+          <input class="input file-input" id="uc-image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-hint-id="uc-image-hint" aria-describedby="uc-image-hint">
+          <p class="field-hint" id="uc-image-hint">One image: JPEG, PNG, WebP or GIF, up to 5 MB. Only you and managers can see it.</p>
+          <div class="image-preview" data-image-preview hidden>
+            <img class="image-preview-img" data-image-preview-img alt="">
+            <button class="btn btn-secondary" type="button" data-remove-image>Remove image</button>
+          </div>
+        </div>
+
+        <dl class="review-readonly" data-review-readonly hidden>
+          <div class="review-readonly-row">
+            <dt>Status</dt>
+            <dd data-readonly-status></dd>
+          </div>
+          <div class="review-readonly-row">
+            <dt>Manager comment</dt>
+            <dd data-readonly-comment></dd>
+          </div>
+        </dl>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" data-busy-label="Saving…">Save use case</button>
+          <button class="btn btn-secondary" type="button" data-cancel>Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card list-card" aria-labelledby="my-list-title">
+      <div class="card-head">
+        <h2 class="card-title" id="my-list-title">Your use cases</h2>
+        <p class="card-sub">Newest first. Status and comments are set by your manager.</p>
+      </div>
+      <div class="form-alert" data-list-alert hidden></div>
+      <div data-list></div>
     </section>
   </main>
 
@@ -57,5 +136,10 @@
   <script src="js/auth-errors.js"></script>
   <script src="js/auth-service.js"></script>
   <script src="js/page-guard.js"></script>
+  <script src="js/dashboard-logic.js"></script>
+  <script src="js/use-case-logic.js"></script>
+  <script src="js/use-case-service.js"></script>
+  <script src="js/ui-helpers.js"></script>
+  <script src="js/my-use-cases.js"></script>
 </body>
 </html>

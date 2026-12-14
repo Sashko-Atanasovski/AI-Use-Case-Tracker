@@ -205,7 +205,8 @@
       .then(function () { root.removeAttribute('aria-busy'); });
   }
 
-  window.Dashboard = { renderDashboard: renderDashboard, loadTotals: loadTotals };
+  // totalCards is reused by the manager dashboard (js/manager-dashboard.js).
+  window.Dashboard = { renderDashboard: renderDashboard, loadTotals: loadTotals, totalCards: totalCards };
 
   document.addEventListener('DOMContentLoaded', function () {
     var root = document.getElementById('dashboard');
