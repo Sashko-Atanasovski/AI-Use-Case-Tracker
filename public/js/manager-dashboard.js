@@ -62,6 +62,7 @@
   // deps:
   //   service   a UseCaseService (required)
   //   Chart     the Chart.js constructor; default window.Chart (missing = CDN failed)
+  //   view      first view, 'tables' | 'charts'; default from the URL (?view=charts), else tables
   function init(root, deps) {
     var service = deps.service;
     var toggle = root.querySelector('[data-view-toggle]');
@@ -268,7 +269,8 @@
     function setToggle() {
       var charts = state.view === 'charts';
       toggle.setAttribute('aria-pressed', charts ? 'true' : 'false');
-      toggle.textContent = charts ? 'Show tables' : 'Show charts';
+      U.clear(toggle);
+      U.append(toggle, [U.icon(charts ? 'table' : 'chart'), document.createTextNode(charts ? 'Show tables' : 'Show charts')]);
     }
 
     function render() {
@@ -313,6 +315,11 @@
       return service.dashboardRows().then(function (rows) {
         state.totals = D.computeTotals(L.toDashboardRows(rows));
         toggle.disabled = false;
+        if (firstView === 'charts') {
+          firstView = null;
+          setView('charts'); // renders; falls back to tables if Chart.js is missing
+          return;
+        }
         render();
       }, function (err) {
         if (window.console) console.error('Dashboard failed to load:', err);
@@ -330,12 +337,19 @@
     toggle.addEventListener('click', function () {
       setView(state.view === 'charts' ? 'tables' : 'charts');
     });
+    var firstView = 'view' in deps ? deps.view : viewFromUrl();
     setToggle();
 
     return { state: state, ready: load(), load: load, setView: setView };
   }
 
-  window.ManagerDashboard = { init: init };
+  // review.html links here with ?view=charts ("Preview charts").
+  function viewFromUrl() {
+    var match = /[?&]view=([^&#]*)/.exec(window.location.search || '');
+    return match && decodeURIComponent(match[1]) === 'charts' ? 'charts' : 'tables';
+  }
+
+  window.ManagerDashboard = { init: init, viewFromUrl: viewFromUrl };
 
   var started = false;
   document.addEventListener('auth:ready', function () {

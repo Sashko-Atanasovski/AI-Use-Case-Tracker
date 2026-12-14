@@ -1,5 +1,6 @@
-// Employee page: the user's own use cases (newest first), the "Log a use case" form,
-// edit / delete before review, and one optional image per use case.
+// Employee page: summary cards, the always-visible "Log a new use case" form (left), and the
+// user's own use cases, newest first (right). Edit / delete only before review; one optional
+// image per use case.
 // Exposed as window.MyUseCases. Starts on its own when page-guard.js fires "auth:ready"
 // on a page that has #my-use-cases-app.
 (function () {
@@ -12,6 +13,13 @@
   var FIELDS = ['title', 'problem', 'aiTool', 'departmentId', 'hours'];
   var GENERIC = 'Something went wrong. Check your connection and try again.';
   var DEPARTMENTS_FAILED = 'Departments couldn’t be loaded. Reload the page to try again.';
+  var CREATE_TEXT = { title: 'Log a new use case', sub: 'Takes under a minute.', submit: 'Save use case' };
+  var EDIT_TEXT = { title: 'Edit use case', sub: 'You can change it until your manager reviews it.', submit: 'Save changes' };
+
+  // 2 -> "2", 1.5 -> "1.5"
+  function hoursNumber(value) {
+    return D.formatHours(value).replace(/ h$/, '');
+  }
 
   // deps:
   //   service            a UseCaseService (required)
@@ -28,13 +36,13 @@
       return auth ? auth.listDepartments() : Promise.reject(new Error('Not configured'));
     };
 
-    var openButton = root.querySelector('[data-open-form]');
-    var formCard = root.querySelector('.form-card');
-    var formTitle = formCard.querySelector('.card-title');
-    var form = formCard.querySelector('form');
+    var form = root.querySelector('form');
+    var formTitle = form.querySelector('.section-title');
+    var formSub = form.querySelector('[data-form-sub]');
     var formAlert = form.querySelector('[data-form-alert]');
     var submitButton = form.querySelector('[type="submit"]');
     var cancelButton = form.querySelector('[data-cancel]');
+    var toolGroup = form.querySelector('.tool-field');
     var imageInput = form.elements.image;
     var preview = form.querySelector('[data-image-preview]');
     var previewImg = form.querySelector('[data-image-preview-img]');
@@ -55,6 +63,21 @@
       urls: {}             // image_path -> signed URL
     };
 
+    // ---- summary cards ----
+
+    function renderSummary(loaded) {
+      var s = L.summary(state.rows);
+      var values = {
+        inUseHours: D.formatHours(s.inUseHours),
+        total: String(s.total),
+        waiting: String(s.waiting),
+        inUse: String(s.inUse)
+      };
+      Array.prototype.forEach.call(root.querySelectorAll('[data-summary]'), function (node) {
+        node.textContent = loaded ? values[node.getAttribute('data-summary')] : '–';
+      });
+    }
+
     // ---- departments ----
 
     function loadDepartmentList() {
@@ -74,8 +97,7 @@
             list.map(function (d) { return U.option(d.id, d.name); })
           ));
           select.disabled = false;
-          if (!state.editing) selectDepartment(defaultDepartment);
-          else selectDepartment(state.editing.department_id);
+          selectDepartment(state.editing ? state.editing.department_id : defaultDepartment);
         }, function (err) {
           if (window.console) console.error('Departments failed to load:', err);
           state.departmentsFailed = true;
@@ -101,121 +123,107 @@
       return U.el('span', 'muted', text);
     }
 
-    function imageCell(row) {
-      var td = cell('Image', 'uc-image-cell');
-      if (!row.image_path) {
-        td.appendChild(muted('—'));
-        td.appendChild(U.el('span', 'visually-hidden', 'No image'));
-        return td;
+    function titleCell(row) {
+      var td = cell('Use case', 'c-title');
+      U.append(td, [
+        U.el('span', 'uc-title', row.title),
+        row.problem ? U.el('span', 'uc-problem', row.problem) : null
+      ]);
+      if (row.image_path) {
+        var open = U.el('button', 'image-link');
+        open.type = 'button';
+        open.appendChild(U.icon('image', 16));
+        open.appendChild(document.createTextNode('View image'));
+        open.setAttribute('aria-label', 'View the image for “' + row.title + '”');
+        open.addEventListener('click', function () {
+          U.openImage(function () { return service.signedUrl(row.image_path); }, 'Image for “' + row.title + '”');
+        });
+        td.appendChild(open);
       }
-      var open = U.el('button', 'thumb-button');
-      open.type = 'button';
-      open.setAttribute('aria-label', 'Open the image for “' + row.title + '”');
-      var img = U.el('img', 'thumb');
-      img.alt = '';
-      img.setAttribute('data-path', row.image_path);
-      if (state.urls[row.image_path]) img.src = state.urls[row.image_path];
-      img.addEventListener('error', function () { img.hidden = true; open.classList.add('thumb-button--text'); });
-      open.appendChild(img);
-      open.appendChild(U.el('span', 'thumb-label', 'View'));
-      open.addEventListener('click', function () {
-        U.openImage(function () { return service.signedUrl(row.image_path); }, 'Image for “' + row.title + '”');
-      });
-      td.appendChild(open);
       return td;
     }
 
     function actionsCell(row) {
-      var td = cell('Actions', 'uc-actions');
+      var td = cell('Actions', 'c-actions');
       if (L.isReviewed(row)) {
-        td.appendChild(muted('Reviewed, can’t be changed'));
+        var lock = U.el('span', 'locked-note');
+        lock.title = 'Reviewed by your manager, so it can’t be changed';
+        lock.appendChild(U.icon('lock', 16));
+        lock.appendChild(U.el('span', 'locked-text', 'Reviewed'));
+        td.appendChild(lock);
         return td;
       }
-      var edit = U.button('Edit', 'btn-secondary btn-small', function () { openForm(row); });
-      edit.setAttribute('aria-label', 'Edit “' + row.title + '”');
-      var del = U.button('Delete', 'btn-danger btn-small', function () { remove(row, del); });
-      del.setAttribute('aria-label', 'Delete “' + row.title + '”');
+      var edit = U.iconButton('edit', 'Edit “' + row.title + '”', null, function () { openEdit(row); });
+      var del = U.iconButton('trash', 'Delete “' + row.title + '”', 'icon-button--danger', function () { remove(row, del); });
       return U.append(td, [edit, del]);
     }
 
     function rowFor(row) {
       var tr = U.el('tr');
       tr.setAttribute('data-id', row.id);
+      if (state.editing && state.editing.id === row.id) tr.className = 'is-editing';
 
-      var titleCell = cell('Title', 'uc-title-cell');
-      var meta = [L.departmentName(row), L.formatDate(row.created_at)].filter(Boolean).join(' · ');
-      U.append(titleCell, [U.el('span', 'uc-title', row.title), meta ? U.el('span', 'uc-meta', meta) : null]);
+      var hours = cell('Hours / week', 'c-hours num');
+      U.append(hours, [U.el('span', 'hours-num', hoursNumber(row.hours_saved_per_week)), U.el('span', 'hours-unit', ' h / week')]);
 
-      var statusCell = cell('Status');
-      statusCell.appendChild(U.statusBadge(row.status));
+      var status = cell('Status', 'c-status');
+      status.appendChild(U.statusBadge(row.status));
 
-      var commentCell = cell('Manager comment', 'uc-comment');
-      commentCell.appendChild(row.manager_comment ? U.el('span', null, row.manager_comment) : muted('No comment yet'));
+      var comment = cell('Manager comment', 'c-comment' + (row.manager_comment ? '' : ' c-comment--empty'));
+      if (row.manager_comment) {
+        U.append(comment, [U.el('span', 'comment-prefix', 'Manager: '), document.createTextNode(row.manager_comment)]);
+      } else {
+        comment.appendChild(muted('—'));
+      }
 
       return U.append(tr, [
-        titleCell,
-        U.append(cell('AI tool'), [document.createTextNode(row.ai_tool)]),
-        U.append(cell('Hours / week', 'uc-hours'), [document.createTextNode(D.formatHours(row.hours_saved_per_week))]),
-        statusCell,
-        commentCell,
-        imageCell(row),
+        titleCell(row),
+        U.append(cell('AI tool', 'c-tool'), [document.createTextNode(row.ai_tool)]),
+        hours,
+        status,
+        comment,
         actionsCell(row)
-      ]);
-    }
-
-    function emptyState() {
-      var box = U.el('div', 'empty-state');
-      return U.append(box, [
-        U.el('p', 'empty', 'You haven’t logged a use case yet.'),
-        U.button('Log a use case', 'btn-primary', function () { openForm(null); })
       ]);
     }
 
     function renderList() {
       U.clear(listBox);
       if (!state.rows.length) {
-        listBox.appendChild(emptyState());
+        var box = U.el('div', 'table-card empty-state');
+        U.append(box, [
+          U.el('p', 'empty', 'You haven’t logged a use case yet. Use the form to log your first one.')
+        ]);
+        listBox.appendChild(box);
         return;
       }
-      var table = U.el('table', 'uc-table');
-      var caption = U.el('caption', 'visually-hidden', 'Your use cases, newest first');
-      var head = U.el('thead');
+      var wrap = U.el('div', 'table-card');
+      var table = U.el('table', 'mine-table');
+      table.appendChild(U.el('caption', 'visually-hidden', 'Use cases logged by me, newest first'));
       var headRow = U.el('tr');
-      ['Title', 'AI tool', 'Hours / week', 'Status', 'Manager comment', 'Image', 'Actions'].forEach(function (name) {
-        var th = U.el('th', null, name);
+      [['Use case', 'c-title'], ['Tool', 'c-tool'], ['Hrs / wk', 'c-hours num'], ['Status', 'c-status'],
+        ['Manager comment', 'c-comment'], ['Actions', 'c-actions']].forEach(function (h) {
+        var th = U.el('th', h[1]);
         th.scope = 'col';
+        if (h[0] === 'Actions') th.appendChild(U.el('span', 'visually-hidden', 'Actions'));
+        else th.textContent = h[0];
         headRow.appendChild(th);
       });
-      head.appendChild(headRow);
+      table.appendChild(U.append(U.el('thead'), [headRow]));
       var body = U.el('tbody');
       state.rows.forEach(function (row) { body.appendChild(rowFor(row)); });
-      listBox.appendChild(U.append(table, [caption, head, body]));
-    }
-
-    // Signs every thumbnail that has no URL yet, in one request.
-    function loadThumbnails() {
-      var missing = state.rows
-        .map(function (r) { return r.image_path; })
-        .filter(function (p) { return p && !state.urls[p]; });
-      if (!missing.length) return Promise.resolve();
-      return service.signedUrls(missing).then(function (urls) {
-        Object.keys(urls).forEach(function (p) { state.urls[p] = urls[p]; });
-        Array.prototype.forEach.call(listBox.querySelectorAll('img[data-path]'), function (img) {
-          var url = state.urls[img.getAttribute('data-path')];
-          if (url && !img.getAttribute('src')) img.src = url;
-        });
-      }, function (err) {
-        if (window.console) console.warn('Thumbnails failed to load:', err);
-      });
+      table.appendChild(body);
+      wrap.appendChild(table);
+      listBox.appendChild(wrap);
     }
 
     function load() {
       U.setAlert(listAlert, null);
+      renderSummary(false);
       U.clear(listBox).appendChild(U.loadingBlock('Loading your use cases…'));
       return service.listMine(userId).then(function (rows) {
         state.rows = L.sortNewestFirst(rows);
+        renderSummary(true);
         renderList();
-        return loadThumbnails();
       }, function (err) {
         if (window.console) console.error('Use cases failed to load:', err);
         U.clear(listBox).appendChild(U.errorBlock(
@@ -237,17 +245,33 @@
       return form.elements[name];
     }
 
+    // The element that carries an error message: the radio group is one fieldset.
+    function errorTarget(name) {
+      return name === 'aiTool' ? toolGroup : field(name);
+    }
+
     function readValues() {
       var values = {};
       FIELDS.forEach(function (name) { values[name] = field(name).value; });
       return values;
     }
 
+    function setTool(value) {
+      Array.prototype.forEach.call(form.querySelectorAll('input[name="aiTool"]'), function (radio) {
+        radio.checked = radio.value === value;
+      });
+    }
+
     function showErrors(errors) {
       FIELDS.forEach(function (name) {
-        if (errors[name]) U.showFieldError(field(name), errors[name]);
-        else U.clearFieldError(field(name));
+        if (errors[name]) U.showFieldError(errorTarget(name), errors[name]);
+        else U.clearFieldError(errorTarget(name));
       });
+    }
+
+    function focusField(name) {
+      var target = name === 'aiTool' ? form.querySelector('input[name="aiTool"]') : field(name);
+      if (target && !target.disabled) target.focus();
     }
 
     function setPreview(url) {
@@ -265,15 +289,29 @@
       state.previewUrl = null;
     }
 
+    function setMode(text) {
+      formTitle.textContent = text.title;
+      formSub.textContent = text.sub;
+      idleLabel = text.submit;
+      submitButton.textContent = text.submit;
+    }
+
+    // Back to an empty "Log a new use case" form.
     function resetForm() {
       form.reset();
-      FIELDS.concat(['image']).forEach(function (name) { U.clearFieldError(field(name)); });
+      FIELDS.forEach(function (name) { U.clearFieldError(errorTarget(name)); });
+      U.clearFieldError(imageInput);
       U.setAlert(formAlert, null);
       dropObjectUrl();
       state.file = null;
       state.removeImage = false;
+      state.editing = null;
       setPreview(null);
       readonly.hidden = true;
+      cancelButton.hidden = true;
+      form.classList.remove('log-form--editing');
+      setMode(CREATE_TEXT);
+      selectDepartment(defaultDepartment);
     }
 
     function fillReadonly(row) {
@@ -286,49 +324,37 @@
       readonly.hidden = false;
     }
 
-    // row = null opens an empty "Log a use case" form.
-    function openForm(row) {
-      state.editing = row || null;
+    // Loads a row into the form for editing (the form stays where it is).
+    function openEdit(row) {
       resetForm();
       U.setAlert(listAlert, null);
+      state.editing = row;
+      setMode(EDIT_TEXT);
+      form.classList.add('log-form--editing');
+      cancelButton.hidden = false;
 
-      if (row) {
-        formTitle.textContent = 'Edit use case';
-        submitButton.textContent = idleLabel = 'Save changes';
-        field('title').value = row.title || '';
-        field('problem').value = row.problem || '';
-        field('aiTool').value = row.ai_tool || '';
-        selectDepartment(row.department_id || '');
-        field('hours').value = row.hours_saved_per_week == null ? '' : String(row.hours_saved_per_week);
-        fillReadonly(row);
-        if (row.image_path) {
-          var shown = state.urls[row.image_path];
-          setPreview(shown || null);
-          if (!shown) {
-            service.signedUrl(row.image_path).then(function (url) {
-              state.urls[row.image_path] = url;
-              if (state.editing === row && !state.file && !state.removeImage) setPreview(url);
-            }, function () { /* the preview just stays empty */ });
-            preview.hidden = false;
-          }
+      field('title').value = row.title || '';
+      field('problem').value = row.problem || '';
+      setTool(row.ai_tool || '');
+      selectDepartment(row.department_id || '');
+      field('hours').value = row.hours_saved_per_week == null ? '' : String(row.hours_saved_per_week);
+      fillReadonly(row);
+
+      if (row.image_path) {
+        var shown = state.urls[row.image_path];
+        setPreview(shown || null);
+        preview.hidden = false;
+        if (!shown) {
+          service.signedUrl(row.image_path).then(function (url) {
+            state.urls[row.image_path] = url;
+            if (state.editing === row && !state.file && !state.removeImage) setPreview(url);
+          }, function () { /* the preview just stays empty */ });
         }
-      } else {
-        formTitle.textContent = 'Log a use case';
-        submitButton.textContent = idleLabel = 'Save use case';
-        selectDepartment(defaultDepartment);
       }
 
-      formCard.hidden = false;
-      openButton.setAttribute('aria-expanded', 'true');
-      if (formCard.scrollIntoView) formCard.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      renderList(); // marks the row being edited
+      if (form.scrollIntoView) form.scrollIntoView({ block: 'start', behavior: 'smooth' });
       field('title').focus();
-    }
-
-    function closeForm() {
-      resetForm();
-      state.editing = null;
-      formCard.hidden = true;
-      openButton.setAttribute('aria-expanded', 'false');
     }
 
     function setBusy(on) {
@@ -381,8 +407,8 @@
 
       var firstInvalid = FIELDS.filter(function (name) { return errors[name]; })[0];
       if (firstInvalid || imageError) {
-        var input = firstInvalid ? field(firstInvalid) : imageInput;
-        if (!input.disabled) input.focus();
+        if (firstInvalid) focusField(firstInvalid);
+        else imageInput.focus();
         return Promise.resolve();
       }
 
@@ -396,12 +422,11 @@
       return Promise.resolve(request).then(function (result) {
         setBusy(false);
         upsertRow(result.row);
-        closeForm();
+        resetForm();
+        renderSummary(true);
         renderList();
         if (result.warning) U.setAlert(listAlert, 'warning', result.warning);
         else U.setAlert(listAlert, 'success', editing ? 'Use case updated.' : 'Use case saved with status Idea. Your manager will review it.');
-        openButton.focus();
-        return loadThumbnails();
       }, function (err) {
         if (window.console) console.error('Saving the use case failed:', err);
         setBusy(false);
@@ -417,10 +442,10 @@
       U.setAlert(listAlert, null);
       return service.deleteUseCase(row).then(function () {
         state.rows = state.rows.filter(function (r) { return r.id !== row.id; });
-        if (state.editing && state.editing.id === row.id) closeForm();
+        if (state.editing && state.editing.id === row.id) resetForm();
+        renderSummary(true);
         renderList();
         U.setAlert(listAlert, 'success', 'Use case deleted.');
-        openButton.focus();
         return true;
       }, function (err) {
         if (window.console) console.error('Deleting the use case failed:', err);
@@ -432,34 +457,36 @@
 
     // ---- events ----
 
-    openButton.addEventListener('click', function () {
-      if (formCard.hidden || state.editing) openForm(null);
-      else closeForm();
-    });
     cancelButton.addEventListener('click', function () {
-      closeForm();
-      openButton.focus();
+      resetForm();
+      renderList();
+      field('title').focus();
     });
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       submit();
     });
     // While typing, clear errors that are fixed; new errors wait for the next submit.
-    form.addEventListener('input', function (event) {
-      var input = event.target;
-      if (FIELDS.indexOf(input.name) === -1 || input.getAttribute('aria-invalid') !== 'true') return;
-      var errors = L.validateUseCase(readValues());
-      if (!errors[input.name]) U.clearFieldError(input);
-    });
+    form.addEventListener('input', recheck);
+    form.addEventListener('change', recheck);
+    function recheck(event) {
+      var name = event.target.name;
+      if (FIELDS.indexOf(name) === -1) return;
+      var target = errorTarget(name);
+      if (target.getAttribute('aria-invalid') !== 'true') return;
+      if (!L.validateUseCase(readValues())[name]) U.clearFieldError(target);
+    }
     imageInput.addEventListener('change', onImageChosen);
     removeImageButton.addEventListener('click', onRemoveImage);
+
+    setMode(CREATE_TEXT);
 
     return {
       state: state,
       ready: Promise.all([load(), loadDepartmentList()]),
       load: load,
-      openForm: openForm,
-      closeForm: closeForm,
+      openEdit: openEdit,
+      resetForm: resetForm,
       submit: submit,
       remove: remove
     };

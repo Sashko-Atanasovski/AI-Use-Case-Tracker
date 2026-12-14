@@ -112,14 +112,36 @@
     return (rows || []).slice().sort(function (a, b) { return time(b.created_at) - time(a.created_at); });
   }
 
-  // filters: { status, departmentId }; '' (or missing) means All.
+  // filters: { status, departmentId, search }; '' (or missing) means All.
+  // search matches the title or the author's name, ignoring case.
   function filterUseCases(rows, filters) {
     filters = filters || {};
     var status = filters.status || '';
     var departmentId = filters.departmentId || '';
+    var search = text(filters.search).trim().toLowerCase();
     return (rows || []).filter(function (row) {
-      return (!status || row.status === status) && (!departmentId || row.department_id === departmentId);
+      if (status && row.status !== status) return false;
+      if (departmentId && row.department_id !== departmentId) return false;
+      if (!search) return true;
+      return (text(row.title) + ' ' + authorName(row)).toLowerCase().indexOf(search) !== -1;
     });
+  }
+
+  // The four numbers above the employee's list.
+  function summary(rows) {
+    var s = { inUseHours: 0, total: 0, waiting: 0, inUse: 0 };
+    (rows || []).forEach(function (row) {
+      s.total += 1;
+      if (row.status === 'In use') {
+        s.inUse += 1;
+        var h = Number(row.hours_saved_per_week);
+        if (isFinite(h) && h > 0) s.inUseHours += h;
+      } else if (row.status === 'Idea' || row.status === 'Testing') {
+        s.waiting += 1;
+      }
+    });
+    s.inUseHours = Math.round(s.inUseHours * 100) / 100;
+    return s;
   }
 
   // {user_id}/{use_case_id}/{timestamp}.{ext}: the folder the Storage policies check.
@@ -182,6 +204,7 @@
     isReviewed: isReviewed,
     sortNewestFirst: sortNewestFirst,
     filterUseCases: filterUseCases,
+    summary: summary,
     imagePath: imagePath,
     departmentName: departmentName,
     authorName: authorName,

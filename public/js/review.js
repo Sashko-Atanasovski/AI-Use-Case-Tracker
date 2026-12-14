@@ -1,5 +1,5 @@
-// Manager review page: every use case with its author, filters by status and department,
-// and a status + comment form on each use case.
+// Manager review page: every use case with its author in one table ("Review queue"),
+// search + status + department filters, and an inline status select and comment per row.
 // Exposed as window.Review. Starts on its own when page-guard.js fires "auth:ready" on a
 // page that has #review-app. The database only lets managers change status and comment.
 (function () {
@@ -10,26 +10,33 @@
   var D = window.DashboardLogic;
 
   var GENERIC = 'Something went wrong. Check your connection and try again.';
+  var PAGE_SIZE = 10;
+  var NO_FILTERS = { status: '', departmentId: '', search: '' };
 
   // deps:
   //   service            a UseCaseService (required)
   //   loadDepartments()  -> Promise<[{ id, name }]>; default AuthService.fromConfig().listDepartments
+  //   pageSize           rows shown before "Show more" (default 10)
   function init(root, deps) {
     var service = deps.service;
+    var pageSize = deps.pageSize || PAGE_SIZE;
     var loadDepartments = deps.loadDepartments || function () {
       var auth = window.AuthService && window.AuthService.fromConfig();
       return auth ? auth.listDepartments() : Promise.reject(new Error('Not configured'));
     };
 
+    var searchFilter = root.querySelector('[data-filter-search]');
     var statusFilter = root.querySelector('[data-filter-status]');
     var departmentFilter = root.querySelector('[data-filter-department]');
     var countBox = root.querySelector('[data-filter-count]');
+    var moreButton = root.querySelector('[data-show-more]');
     var listBox = root.querySelector('[data-list]');
 
     var state = {
       rows: [],
       loaded: false,
-      filters: { status: '', departmentId: '' }
+      filters: { status: '', departmentId: '', search: '' },
+      limit: pageSize
     };
 
     // ---- departments filter ----
@@ -68,87 +75,102 @@
       fillDepartments(list);
     }
 
-    // ---- one use case ----
+    // ---- one table row ----
 
-    function card(row) {
+    function cell(className, label) {
+      var td = U.el('td', className);
+      if (label) td.setAttribute('data-label', label);
+      return td;
+    }
+
+    function tableRow(row) {
       var current = row;
       var id = row.id;
 
-      var article = U.el('article', 'card review-card');
-      article.setAttribute('data-id', id);
-      article.setAttribute('aria-labelledby', 'review-title-' + id);
+      var tr = U.el('tr', 'review-row');
+      tr.setAttribute('data-id', id);
 
-      var title = U.el('h2', 'review-title', row.title);
-      title.id = 'review-title-' + id;
-      var badgeSlot = U.el('span', 'review-badge');
-      badgeSlot.appendChild(U.statusBadge(row.status));
-      var head = U.append(U.el('div', 'review-head'), [title, badgeSlot]);
+      // Author
+      var author = cell('c-author', 'Author');
+      U.append(author, [
+        U.el('span', 'uc-author', L.authorName(row) || 'Unknown author'),
+        U.el('span', 'uc-sub', L.departmentName(row) || 'No department')
+      ]);
 
-      var meta = U.el('p', 'review-meta', [
-        'By ' + (L.authorName(row) || 'Unknown author'),
-        L.departmentName(row) || 'No department',
-        L.formatDate(row.created_at)
-      ].filter(Boolean).join(' · '));
-
-      var problem = U.el('p', 'review-problem', row.problem);
-
-      var facts = U.el('dl', 'review-facts');
-      [['AI tool', row.ai_tool], ['Hours / week', D.formatHours(row.hours_saved_per_week)]].forEach(function (pair) {
-        facts.appendChild(U.append(U.el('div', 'review-fact'), [U.el('dt', null, pair[0]), U.el('dd', null, pair[1])]));
-      });
-
-      var imageButton = null;
+      // Use case
+      var titleCell = cell('c-title', 'Use case');
+      var titleId = 'review-title-' + id;
+      var title = U.el('span', 'uc-title', row.title);
+      title.id = titleId;
+      var sub = U.el('span', 'uc-sub', 'Logged ' + L.formatDate(row.created_at).replace(/ \d{4}$/, ''));
+      U.append(titleCell, [title, sub]);
+      if (row.problem) {
+        var problem = U.el('span', 'uc-problem', row.problem);
+        titleCell.appendChild(problem);
+      }
       if (row.image_path) {
-        imageButton = U.button('View image', 'btn-secondary btn-small', function () {
+        var imageLink = U.el('button', 'image-link');
+        imageLink.type = 'button';
+        U.append(imageLink, [U.icon('image', 16), document.createTextNode('View image')]);
+        imageLink.addEventListener('click', function () {
           U.openImage(function () { return service.signedUrl(current.image_path); }, 'Image for “' + current.title + '”');
         });
+        titleCell.appendChild(imageLink);
       }
 
-      // status + comment form
-      var form = U.el('form', 'review-form');
-      form.setAttribute('novalidate', '');
+      var tool = cell('c-tool', 'Tool');
+      tool.textContent = row.ai_tool;
 
-      var statusId = 'review-status-' + id;
-      var select = U.el('select', 'input select');
-      select.id = statusId;
+      var hours = cell('c-hours num', 'Hrs / wk');
+      U.append(hours, [
+        U.el('span', 'hours-num', D.formatHours(row.hours_saved_per_week).replace(/ h$/, '')),
+        U.el('span', 'hours-unit', ' h / week')
+      ]);
+
+      // Status select, tinted by its value
+      var statusCell = cell('c-status', 'Status');
+      var select = U.el('select', 'status-select');
+      select.id = 'review-status-' + id;
       select.name = 'status';
+      select.setAttribute('aria-label', 'Status of “' + row.title + '”');
       L.STATUSES.forEach(function (s) { select.appendChild(U.option(s, s)); });
       select.value = row.status;
-      var statusField = U.append(U.el('div', 'field'), [labelFor(statusId, 'Status'), select]);
+      statusCell.appendChild(select);
 
-      var commentId = 'review-comment-' + id;
-      var textarea = U.el('textarea', 'input textarea');
-      textarea.id = commentId;
-      textarea.name = 'comment';
-      textarea.rows = 3;
-      textarea.maxLength = L.MAX_COMMENT;
-      textarea.value = row.manager_comment || '';
-      var counter = U.el('p', 'field-hint');
-      counter.id = commentId + '-hint';
-      textarea.setAttribute('data-hint-id', counter.id);
-      textarea.setAttribute('aria-describedby', counter.id);
-      var commentField = U.append(U.el('div', 'field'), [labelFor(commentId, 'Manager comment'), textarea, counter]);
-
-      var save = U.el('button', 'btn btn-primary', 'Save');
+      // Comment + Save
+      var commentCell = cell('c-review', 'Manager comment');
+      var form = U.el('form', 'review-inline');
+      form.setAttribute('novalidate', '');
+      var input = U.el('input', 'input input--compact comment-input');
+      input.type = 'text';
+      input.id = 'review-comment-' + id;
+      input.name = 'comment';
+      input.maxLength = L.MAX_COMMENT;
+      input.placeholder = 'Add a comment';
+      input.setAttribute('aria-label', 'Manager comment on “' + row.title + '”');
+      input.value = row.manager_comment || '';
+      var save = U.el('button', 'btn btn-small save-button', 'Saved');
       save.type = 'submit';
-      var message = U.el('span', 'save-message');
+      var fieldWrap = U.append(U.el('div', 'field review-inline-field'), [input]);
+      U.append(form, [U.append(U.el('div', 'review-inline-row'), [fieldWrap, save])]);
+      var message = U.el('p', 'save-message');
       message.setAttribute('role', 'status');
-      var actions = U.append(U.el('div', 'form-actions'), [save, message]);
+      U.append(commentCell, [form, message]);
 
-      U.append(form, [U.append(U.el('div', 'review-form-row'), [statusField, commentField]), actions]);
-
-      function updateCounter() {
-        counter.textContent = textarea.value.length + ' / ' + L.MAX_COMMENT + ' characters';
-      }
+      // The status select sits in its own cell; Save sends status and comment together.
 
       function isDirty() {
         var savedComment = current.manager_comment == null ? null : current.manager_comment;
-        return select.value !== current.status || L.cleanComment(textarea.value) !== savedComment;
+        return select.value !== current.status || L.cleanComment(input.value) !== savedComment;
       }
 
       function refresh() {
-        updateCounter();
-        save.disabled = !isDirty();
+        select.className = 'status-select status-select--' + U.statusClass(select.value);
+        var dirty = isDirty();
+        save.className = 'btn btn-small save-button ' + (dirty ? 'btn-primary' : 'save-button--saved');
+        save.textContent = dirty ? 'Save' : 'Saved';
+        save.disabled = !dirty;
+        tr.classList.toggle('is-dirty', dirty);
       }
 
       function setMessage(type, text) {
@@ -157,41 +179,39 @@
       }
 
       function submit() {
-        var error = L.validateComment(textarea.value);
+        var error = L.validateComment(input.value);
         if (error) {
-          U.showFieldError(textarea, error);
-          textarea.focus();
+          U.showFieldError(input, error);
+          input.focus();
           return Promise.resolve(false);
         }
-        U.clearFieldError(textarea);
+        U.clearFieldError(input);
         if (!isDirty()) return Promise.resolve(false);
 
         save.disabled = true;
         select.disabled = true;
-        textarea.disabled = true;
+        input.disabled = true;
         save.textContent = 'Saving…';
         setMessage(null, '');
 
-        return service.review(id, select.value, textarea.value).then(function (updated) {
+        return service.review(id, select.value, input.value).then(function (updated) {
           if (!updated.author && current.author) updated.author = current.author;
+          if (!updated.department && current.department) updated.department = current.department;
           current = updated;
           state.rows = state.rows.map(function (r) { return r.id === id ? updated : r; });
-          U.clear(badgeSlot).appendChild(U.statusBadge(updated.status));
           select.value = updated.status;
-          textarea.value = updated.manager_comment || '';
-          setMessage('ok', 'Saved');
+          input.value = updated.manager_comment || '';
           return true;
         }, function (err) {
           if (window.console) console.error('Saving the review failed:', err);
           select.value = current.status;
-          textarea.value = current.manager_comment || '';
+          input.value = current.manager_comment || '';
           setMessage('error', (err && err.userMessage) || GENERIC);
           return false;
         }).then(function (ok) {
-          save.textContent = 'Save';
           select.disabled = false;
-          textarea.disabled = false;
-          refresh(); // the card stays in place even if it no longer matches the filters
+          input.disabled = false;
+          refresh(); // the row stays in place even if it no longer matches the filters
           return ok;
         });
       }
@@ -200,61 +220,101 @@
         event.preventDefault();
         submit();
       });
-      form.addEventListener('input', function () { setMessage(null, ''); refresh(); });
-      form.addEventListener('change', refresh);
-      article.reviewSubmit = submit; // for tests
+      input.addEventListener('input', function () { setMessage(null, ''); refresh(); });
+      select.addEventListener('change', function () { setMessage(null, ''); refresh(); });
+      tr.reviewSubmit = submit; // for tests
       refresh();
 
-      return U.append(article, [head, meta, problem, facts, imageButton, form]);
+      return U.append(tr, [author, titleCell, tool, hours, statusCell, commentCell]);
     }
 
-    function labelFor(id, text) {
-      var label = U.el('label', 'label', text);
-      label.htmlFor = id;
-      return label;
+    function table(rows) {
+      var wrap = U.el('div', 'table-card');
+      var t = U.el('table', 'review-table');
+      var caption = U.el('caption', 'visually-hidden', 'Use cases from your team, newest first');
+      var thead = U.el('thead');
+      var headRow = U.el('tr');
+      [['Author'], ['Use case'], ['Tool'], ['Hrs / wk', 'num'], ['Status'], ['Manager comment']].forEach(function (h) {
+        var th = U.el('th', h[1] || null, h[0]);
+        th.scope = 'col';
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      var tbody = U.el('tbody');
+      rows.forEach(function (row) { tbody.appendChild(tableRow(row)); });
+      U.append(t, [caption, thead, tbody]);
+      wrap.appendChild(t);
+      return wrap;
     }
 
     // ---- list ----
 
-    function updateCount() {
+    function updateFoot(shownCount, matchCount) {
       if (!state.loaded) {
         countBox.textContent = '';
+        moreButton.hidden = true;
         return;
       }
-      var shown = L.filterUseCases(state.rows, state.filters).length;
-      countBox.textContent = 'Showing ' + shown + ' of ' + D.plural(state.rows.length, 'use case', 'use cases');
+      var filtered = state.filters.status || state.filters.departmentId || state.filters.search;
+      var total = filtered ? matchCount : state.rows.length;
+      countBox.textContent = 'Showing ' + shownCount + ' of ' + total +
+        (filtered ? ' matching' : '') + ', newest first';
+      moreButton.hidden = shownCount >= matchCount;
     }
 
     function render() {
       U.clear(listBox);
-      updateCount();
-      if (!state.rows.length) {
-        listBox.appendChild(U.el('p', 'card empty', 'No use cases have been logged yet.'));
+      if (!state.loaded) {
+        updateFoot(0, 0);
         return;
       }
-      var shown = L.filterUseCases(state.rows, state.filters);
-      if (!shown.length) {
-        var box = U.el('div', 'card empty-state');
+      if (!state.rows.length) {
+        updateFoot(0, 0);
+        countBox.textContent = '';
+        listBox.appendChild(U.el('p', 'table-card empty-state', 'No use cases have been logged yet.'));
+        return;
+      }
+      var matches = L.filterUseCases(state.rows, state.filters);
+      if (!matches.length) {
+        updateFoot(0, 0);
+        var box = U.el('div', 'table-card empty-state');
         U.append(box, [
           U.el('p', 'empty', 'No use cases match these filters.'),
-          U.button('Clear filters', 'btn-secondary', function () { setFilters({ status: '', departmentId: '' }); })
+          U.button('Clear filters', 'btn-secondary', function () { setFilters(NO_FILTERS); })
         ]);
         listBox.appendChild(box);
         return;
       }
-      shown.forEach(function (row) { listBox.appendChild(card(row)); });
+      var shown = matches.slice(0, state.limit);
+      listBox.appendChild(table(shown));
+      updateFoot(shown.length, matches.length);
     }
 
     function setFilters(filters) {
-      state.filters = { status: filters.status || '', departmentId: filters.departmentId || '' };
+      state.filters = {
+        status: filters.status || '',
+        departmentId: filters.departmentId || '',
+        search: filters.search || ''
+      };
+      state.limit = pageSize;
+      searchFilter.value = state.filters.search;
       statusFilter.value = state.filters.status;
       departmentFilter.value = state.filters.departmentId;
       render();
     }
 
+    function readFilters() {
+      setFilters({ status: statusFilter.value, departmentId: departmentFilter.value, search: searchFilter.value });
+    }
+
+    function showMore() {
+      state.limit += pageSize;
+      render();
+    }
+
     function load() {
       state.loaded = false;
-      updateCount();
+      updateFoot(0, 0);
       U.clear(listBox).appendChild(U.loadingBlock('Loading use cases…'));
       return service.listAll().then(function (rows) {
         state.rows = L.sortNewestFirst(rows);
@@ -271,12 +331,10 @@
       });
     }
 
-    statusFilter.addEventListener('change', function () {
-      setFilters({ status: statusFilter.value, departmentId: departmentFilter.value });
-    });
-    departmentFilter.addEventListener('change', function () {
-      setFilters({ status: statusFilter.value, departmentId: departmentFilter.value });
-    });
+    statusFilter.addEventListener('change', readFilters);
+    departmentFilter.addEventListener('change', readFilters);
+    searchFilter.addEventListener('input', readFilters);
+    moreButton.addEventListener('click', showMore);
 
     var rowsReady = load();
     return {
@@ -284,7 +342,8 @@
       ready: Promise.all([rowsReady, rowsReady.then(loadDepartmentList)]),
       load: load,
       render: render,
-      setFilters: setFilters
+      setFilters: setFilters,
+      showMore: showMore
     };
   }
 

@@ -10,8 +10,9 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<!-- Employee landing page. Design: canvas "AI Use-Case Tracker: main page designs", artboard
-     "Employee: My use cases (logged in)". Behind login: js/page-guard.js checks the session.
+<!-- Employee landing page. Design: canvas "AI Use-Case Tracker: main page designs", artboards
+     "Employee: My use cases (logged in)" and "(phone, logged in)". The form is always shown,
+     on the left (on phones above the list). Behind login: js/page-guard.js checks the session.
      RLS in the database is what protects the data (and the review lock). -->
 <body data-auth="employee">
   <header class="site-header">
@@ -37,64 +38,85 @@
 
   <p class="page-loading" data-auth-loading role="status">Loading…</p>
 
-  <main class="page" id="my-use-cases-app" data-auth-content hidden>
-    <div class="intro intro--row">
-      <div class="intro-text">
-        <h1>My AI use cases</h1>
-        <p class="lead">Log how you use AI at work. Your manager reviews each entry and sets its status. You can edit or delete a use case until it has been reviewed.</p>
-      </div>
-      <button class="btn btn-primary" type="button" data-open-form aria-expanded="false" aria-controls="use-case-form-card">Log a use case</button>
+  <main class="page page--app" id="my-use-cases-app" data-auth-content hidden>
+    <div class="intro">
+      <h1 class="app-title">My AI use cases</h1>
+      <p class="lead">Log how you use AI at work. Your manager reviews each entry and sets its status.</p>
     </div>
 
-    <section class="card form-card" id="use-case-form-card" aria-labelledby="use-case-form-title" hidden>
-      <h2 class="card-title" id="use-case-form-title">Log a use case</h2>
+    <section class="summary-grid" aria-label="My summary">
+      <div class="summary-card">
+        <span class="summary-label">Hours saved / week</span>
+        <span class="summary-value summary-value--primary" data-summary="inUseHours">–</span>
+        <span class="summary-note">Counts only status In use</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Logged</span>
+        <span class="summary-value" data-summary="total">–</span>
+        <span class="summary-note">use cases in total</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Waiting for review</span>
+        <span class="summary-value" data-summary="waiting">–</span>
+        <span class="summary-note">Idea or Testing</span>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">In use</span>
+        <span class="summary-value" data-summary="inUse">–</span>
+        <span class="summary-note">approved by your manager</span>
+      </div>
+    </section>
 
-      <form class="uc-form" id="use-case-form" novalidate>
+    <div class="mine-layout">
+      <form class="log-form" id="use-case-form" novalidate aria-labelledby="use-case-form-title">
+        <div class="log-form-head">
+          <h2 class="section-title" id="use-case-form-title">Log a new use case</h2>
+          <p class="log-form-sub" data-form-sub>Takes under a minute.</p>
+        </div>
+
         <div class="form-alert" data-form-alert hidden></div>
 
         <div class="field">
           <label class="label" for="uc-title">Title</label>
-          <input class="input" id="uc-title" name="title" type="text" maxlength="150" autocomplete="off" required>
+          <input class="input input--dark" id="uc-title" name="title" type="text" maxlength="150" autocomplete="off" placeholder="e.g. Summarise support tickets" required>
         </div>
 
         <div class="field">
           <label class="label" for="uc-problem">Problem it solves</label>
-          <textarea class="input textarea" id="uc-problem" name="problem" rows="4" maxlength="2000" required></textarea>
+          <textarea class="input input--dark textarea" id="uc-problem" name="problem" rows="3" maxlength="2000" placeholder="What took time before?" required></textarea>
         </div>
 
-        <div class="form-row">
-          <div class="field">
-            <label class="label" for="uc-tool">AI tool used</label>
-            <select class="input select" id="uc-tool" name="aiTool" required>
-              <option value="">Choose a tool</option>
-              <option value="ChatGPT">ChatGPT</option>
-              <option value="Claude">Claude</option>
-              <option value="Copilot">Copilot</option>
-              <option value="Gemini">Gemini</option>
-              <option value="Other">Other</option>
-            </select>
+        <fieldset class="field tool-field" id="uc-tool">
+          <legend class="label">AI tool</legend>
+          <div class="tool-pills">
+            <label class="tool-pill"><input type="radio" name="aiTool" value="ChatGPT">ChatGPT</label>
+            <label class="tool-pill"><input type="radio" name="aiTool" value="Claude">Claude</label>
+            <label class="tool-pill"><input type="radio" name="aiTool" value="Copilot">Copilot</label>
+            <label class="tool-pill"><input type="radio" name="aiTool" value="Gemini">Gemini</label>
+            <label class="tool-pill"><input type="radio" name="aiTool" value="Other">Other</label>
           </div>
+        </fieldset>
 
+        <div class="form-row form-row--two">
           <div class="field">
             <label class="label" for="uc-department">Department</label>
-            <select class="input select" id="uc-department" name="departmentId" required>
+            <select class="input input--dark select" id="uc-department" name="departmentId" required>
               <option value="">Loading departments…</option>
             </select>
           </div>
-
           <div class="field">
-            <label class="label" for="uc-hours">Hours saved per week</label>
-            <input class="input" id="uc-hours" name="hours" type="number" min="0" max="168" step="any" inputmode="decimal" required>
+            <label class="label" for="uc-hours">Hours saved / week</label>
+            <input class="input input--dark" id="uc-hours" name="hours" type="number" min="0" max="168" step="any" inputmode="decimal" required>
           </div>
         </div>
 
         <div class="field">
           <label class="label" for="uc-image">Image <span class="label-optional">(optional)</span></label>
-          <input class="input file-input" id="uc-image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-hint-id="uc-image-hint" aria-describedby="uc-image-hint">
+          <input class="input input--dark file-input" id="uc-image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-hint-id="uc-image-hint" aria-describedby="uc-image-hint">
           <p class="field-hint" id="uc-image-hint">One image: JPEG, PNG, WebP or GIF, up to 5 MB. Only you and managers can see it.</p>
           <div class="image-preview" data-image-preview hidden>
             <img class="image-preview-img" data-image-preview-img alt="">
-            <button class="btn btn-secondary" type="button" data-remove-image>Remove image</button>
+            <button class="btn btn-secondary btn-small" type="button" data-remove-image>Remove image</button>
           </div>
         </div>
 
@@ -109,21 +131,23 @@
           </div>
         </dl>
 
-        <div class="form-actions">
-          <button class="btn btn-primary" type="submit" data-busy-label="Saving…">Save use case</button>
-          <button class="btn btn-secondary" type="button" data-cancel>Cancel</button>
+        <p class="form-note">New entries start as <strong>Idea</strong>. Only your manager can change the status or add a comment.</p>
+
+        <div class="log-form-actions">
+          <button class="btn btn-primary btn-block btn-tall" type="submit" data-busy-label="Saving…">Save use case</button>
+          <button class="btn btn-secondary btn-block" type="button" data-cancel hidden>Cancel editing</button>
         </div>
       </form>
-    </section>
 
-    <section class="card list-card" aria-labelledby="my-list-title">
-      <div class="card-head">
-        <h2 class="card-title" id="my-list-title">Your use cases</h2>
-        <p class="card-sub">Newest first. Status and comments are set by your manager.</p>
-      </div>
-      <div class="form-alert" data-list-alert hidden></div>
-      <div data-list></div>
-    </section>
+      <section class="mine-list" aria-labelledby="my-list-title">
+        <div class="section-head">
+          <h2 class="section-title" id="my-list-title">Logged by me</h2>
+          <span class="section-meta">Newest first</span>
+        </div>
+        <div class="form-alert" data-list-alert hidden></div>
+        <div data-list></div>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">

@@ -115,6 +115,32 @@
     assertEqual(ids(L.filterUseCases(ROWS, { status: 'Testing' })), []);
   });
 
+  test('search matches title or author name, ignoring case and spaces around it', function () {
+    var rows = [
+      { id: 'a', title: 'Draft emails', status: 'Idea', department_id: 'd1', author: { full_name: 'Ana Petrova' } },
+      { id: 'b', title: 'Meeting notes', status: 'In use', department_id: 'd2', author: [{ full_name: 'Bo Ilic' }] },
+      { id: 'c', title: 'Ticket triage', status: 'In use', department_id: 'd1', author: null }
+    ];
+    assertEqual(ids(L.filterUseCases(rows, { search: 'EMAIL' })), ['a']);
+    assertEqual(ids(L.filterUseCases(rows, { search: '  ilic ' })), ['b']);
+    assertEqual(ids(L.filterUseCases(rows, { search: 'e', status: 'In use' })), ['b', 'c']);
+    assertEqual(ids(L.filterUseCases(rows, { search: 'e', departmentId: 'd1' })), ['a', 'c']);
+    assertEqual(ids(L.filterUseCases(rows, { search: '' })), ['a', 'b', 'c']);
+    assertEqual(ids(L.filterUseCases(rows, { search: 'nothing like this' })), []);
+  });
+
+  test('summary: In-use hours only, total, waiting (Idea or Testing), in use', function () {
+    var s = L.summary([
+      { status: 'In use', hours_saved_per_week: 2.5 },
+      { status: 'In use', hours_saved_per_week: '1.25' },
+      { status: 'Testing', hours_saved_per_week: 8 },
+      { status: 'Idea', hours_saved_per_week: 3 },
+      { status: 'Rejected', hours_saved_per_week: 5 }
+    ]);
+    assertEqual(s, { inUseHours: 3.75, total: 5, waiting: 2, inUse: 2 });
+    assertEqual(L.summary([]), { inUseHours: 0, total: 0, waiting: 0, inUse: 0 });
+  });
+
   // ---- dashboard mapping ----
 
   test('dashboard rows: database rows map to computeTotals input, totals are right', function () {

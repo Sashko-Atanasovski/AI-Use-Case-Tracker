@@ -29,6 +29,43 @@
     return b;
   }
 
+  // Small stroke icons (decorative: the button around them carries the label).
+  var ICONS = {
+    edit: ['M3 15l1-4 8-8 3 3-8 8-4 1z'],
+    trash: ['M3 5h12', 'M7 5V3h4v2', 'M5 5l1 10h6l1-10'],
+    lock: ['M5 8V6a4 4 0 0 1 8 0v2', 'M4 8h10v7H4z'],
+    image: ['M2.5 3.5h13v11h-13z', 'M2.5 12l4-4 3 3 2-2 4 4'],
+    chart: ['M3 15V3', 'M3 15h12', 'M6 12V9', 'M9.5 12V6', 'M13 12V8'],
+    table: ['M2.5 3.5h13v11h-13z', 'M2.5 7.5h13', 'M7 7.5v7']
+  };
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  function icon(name, size) {
+    var svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('width', String(size || 18));
+    svg.setAttribute('height', String(size || 18));
+    svg.setAttribute('viewBox', '0 0 18 18');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'icon');
+    (ICONS[name] || []).forEach(function (d) {
+      var path = document.createElementNS(SVG, 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+    });
+    return svg;
+  }
+
+  // A 44px icon-only button with an accessible name.
+  function iconButton(name, label, className, onClick) {
+    var b = el('button', 'icon-button ' + (className || ''));
+    b.type = 'button';
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    b.appendChild(icon(name));
+    if (onClick) b.addEventListener('click', onClick);
+    return b;
+  }
+
   function option(value, text) {
     var node = el('option', null, text);
     node.value = value;
@@ -161,6 +198,8 @@
     append: append,
     clear: clear,
     button: button,
+    icon: icon,
+    iconButton: iconButton,
     option: option,
     setOptions: setOptions,
     statusBadge: statusBadge,
