@@ -45,7 +45,7 @@ Store the schema, triggers and RLS policies as SQL under `supabase/migrations/`,
 - Employee "My use cases" list: newest first, own rows only. The department dropdown loads from the database.
 - Manager review: all use cases with the author's name, filters by status and department, status change, and comment.
 - Manager dashboard: total hours/week counting only status `In use`, count per status, hours by department, and the most used AI tools. Cards or tables are enough; charts are optional.
-- The login page shows the demo manager's email and password (a grading requirement).
-- Seed data: at least 10 use cases across at least 3 departments. The footer links to the GitHub repo.
+- Demo users (1 manager, 4 employees, emails listed in the README) are created by hand in Supabase → Authentication, never in SQL. The login page shows **no** demo credentials (user decision, 2026-12-14), and passwords never go into the repo.
+- Seed data lives in `supabase/seed.sql` (not a migration; demo project only): 4 departments, the demo profiles, and 14 use cases with fixed ids `5eed0000-…` across 4 departments. It must stay idempotent and never touch real users' rows. `tests/seed-data.test.sql` checks it. The footer links to the GitHub repo.
 - Netlify needs `public/_redirects` containing `/* /index.html 200`, otherwise refreshing a deep link returns 404. Without a build tool, decide with the user how the Supabase URL and anon key reach the browser, because `VITE_*` env vars need Vite.
 - The course also requires at least one custom skill in `.claude/skills/<skill-name>/SKILL.md` for a task repeated in this project.

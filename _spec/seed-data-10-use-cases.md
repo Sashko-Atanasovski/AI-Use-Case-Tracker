@@ -4,13 +4,13 @@ branch: claude/feature/seed-data-10-use-cases
 
 ## Summary
 
-The database has tables, triggers and RLS, but no data: no departments, no demo users and no use cases. The course brief requires seed data with at least 10 use cases across at least 3 departments. The login page also needs a working demo manager account. This feature adds a repeatable seed that fills the database with realistic demo data, so the employee list, the manager review queue and the dashboards show meaningful numbers right after setup.
+The database has tables, triggers and RLS, but no data: no departments, no demo users and no use cases. The course brief requires seed data with at least 10 use cases across at least 3 departments. This feature adds a repeatable seed that fills the database with realistic demo data, so the employee list, the manager review queue and the dashboards show meaningful numbers right after setup.
 
 ## Functional Requirements
 
 1. The seed adds at least **4 departments** (for example Customer Support, Engineering, Marketing, Finance). Running it again does not create duplicates.
-2. The seed provides demo accounts that `profiles` links to:
-   - one **demo manager** (`role = 'manager'`), whose email and password are the ones shown in the login page's "Demo account" box;
+2. The seed provides demo accounts that `profiles` links to. The users themselves are created by hand in Supabase (Authentication → Add user); the seed finds them by email and fills in their profiles:
+   - one **demo manager** (`role = 'manager'`);
    - at least **3 demo employees** (`role = 'employee'`), each with a full name and a department.
 3. The seed adds at least **10 use cases** that together:
    - belong to at least 3 different departments and at least 3 different employees;
@@ -22,8 +22,7 @@ The database has tables, triggers and RLS, but no data: no departments, no demo 
 4. Every seeded value respects the existing schema checks, foreign keys, triggers and RLS. The seed does not disable or weaken any of them.
 5. The seed is **idempotent**: running it twice leaves the same data, with no duplicate departments, users or use cases and no errors.
 6. The seed only touches demo data. It never deletes or changes rows that real users created.
-7. The login page's "Demo account" box shows the real demo manager email and password, replacing the `DEMO_MANAGER_EMAIL` / `DEMO_MANAGER_PASSWORD` placeholders.
-8. The README explains how to run the seed and in which order relative to the migrations.
+7. The README explains how to create the demo users, how to run the seed, and in which order relative to the migrations. It lists the demo emails but no passwords.
 
 ## Technical Constraints
 
@@ -32,7 +31,7 @@ The database has tables, triggers and RLS, but no data: no departments, no demo 
 - Database changes are plain SQL files stored in the repo (as `CLAUDE.md` requires for the schema), run in the Supabase SQL editor. No Supabase CLI or npm scripts unless the user approves.
 - SQL comments must not contain apostrophes: the Supabase SQL editor misparses them.
 - The `service_role` key is never used in frontend code, committed or put in Netlify. If demo users need an admin action, it happens in the Supabase dashboard or the SQL editor.
-- The demo manager password is a public demo credential (it is shown on the login page). No real or reused password goes into the repo.
+- No password goes into the repo. The demo users' passwords are chosen in the Supabase dashboard, and the login page shows no credentials.
 - The use cases' `image_path` column only exists once `employee-manager-features` is merged. The seed must work either way, or this feature waits for that merge.
 
 ## Design
@@ -53,7 +52,7 @@ Dark mode with a greenish color palette. Use these colors (as CSS variables):
 | Warning        | `--color-warning`       | `#e6b450` |
 | Error          | `--color-error`         | `#ef6b6b` |
 
-- No new UI. The only visible change is the real demo credentials in the existing "Demo account" box on `login.html`, keeping its current layout and styles.
+- No new UI. The "Demo account" box was removed from `login.html` (user decision), so its unused CSS is removed too.
 - The seeded texts are short, realistic and in English, so they read well in the existing tables and phone cards (titles under about 60 characters).
 
 ## Possible Edge Cases
@@ -72,7 +71,7 @@ Dark mode with a greenish color palette. Use these colors (as CSS variables):
 - [ ] After running the migrations and then the seed on an empty project, the database has at least 4 departments, 1 demo manager, at least 3 demo employees and at least 10 use cases across at least 3 departments.
 - [ ] All four statuses and all five AI tools appear in the seeded use cases, with at least 3 `In use` rows.
 - [ ] Running the seed a second time causes no errors and no duplicate rows.
-- [ ] The demo manager can log in with the credentials shown on the login page and sees the seeded use cases on the review page.
+- [ ] The demo manager can log in (with the password chosen in Supabase) and sees the seeded use cases on the review page.
 - [ ] Each demo employee sees only their own seeded use cases.
 - [ ] The public dashboard and the manager dashboard show non-zero totals from the seeded data.
 - [ ] No RLS policy, trigger or check is disabled or weakened.
@@ -82,13 +81,15 @@ Dark mode with a greenish color palette. Use these colors (as CSS variables):
 
 ## Open Questions
 
-- How should the demo users be created: by hand in the Supabase dashboard (Authentication, then Add user) with the seed linking to them by email, or fully in SQL by inserting into `auth.users` and `auth.identities`? The SQL route is fully repeatable but depends on Supabase internals.
-- What are the demo manager's email and password, and should the employees' passwords also be documented (for example in the README) so graders can log in as an employee?
-- Should the seed be a migration in `supabase/migrations/` (runs with the schema) or a separate file such as `supabase/seed.sql` (run only on demo projects)?
-- Should the public dashboard (`index.html`) switch from `js/sample-data.js` to the seeded database data in this feature, or stay a separate feature (it needs a public totals function, because logged-out users cannot read `use_cases`)?
-- Exactly how many use cases: the minimum of 10, or 12 to 15 so the review page's "Show more" (10 per page) is visible?
-- Should this branch wait until `employee-manager-features` is merged into `main`, so the seed runs against the final schema (with `image_path` and the review-lock policies)?
-- Should any seeded use case have an image? That would need files in the private Storage bucket, which plain SQL cannot upload.
+None left. Decided with the user on 2026-12-14:
+
+- **Demo users** are created by hand in Supabase (Authentication → Add user, Auto Confirm). The seed finds them by email: `demo.manager@example.com` (manager), plus `demo.ana`, `demo.marko`, `demo.elena` and `demo.ivana` `@example.com` (employees).
+- **Credentials:** the login page shows no demo credentials. The README lists the demo emails only; passwords are chosen in Supabase and never stored in the repo.
+- **Seed location:** `supabase/seed.sql`, a separate file run only on the demo project, not a migration.
+- **Public dashboard:** stays on `js/sample-data.js`. Switching it to real data is a separate feature.
+- **Number of use cases:** 14, so the review page's "Show more" (10 per page) is visible. The mix mirrors `sample-data.js` (In use 18.5 h).
+- **Schema:** the seed does not use `image_path`, so it works before and after `employee-manager-features` is merged. The browser check of the review page needs that feature.
+- **Images:** no seeded use case has an image.
 
 ## Testing Guidelines
 
