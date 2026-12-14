@@ -5,7 +5,7 @@ This is project for AI Case Tracker
 1. Run the SQL files in `supabase/migrations/` in order in the Supabase SQL editor.
 2. In `public/js/config.js`, replace `YOUR_SUPABASE_URL` and `YOUR_SUPABASE_ANON_KEY` with the values from Supabase → Project Settings → API. Use only the anon/publishable key, never the `service_role` key.
 3. Turn off email confirmation: Supabase → Authentication → Sign In / Providers → Email → "Confirm email" off. New users are then logged in right after registering.
-4. Add the site's URL (e.g. the Netlify URL) under Authentication → URL Configuration.
+4. Under Authentication → URL Configuration, set **Site URL** to the site's URL (e.g. `https://aiusecasetracker.netlify.app`) and add `https://aiusecasetracker.netlify.app/**` under **Redirect URLs**. If "Confirm email" is ever on, the confirmation link then logs the user in on "My use cases". Without the Redirect URL, Supabase sends the link to the Site URL instead.
 5. Create the demo users in Supabase → Authentication → Users → Add user, with "Auto Confirm User" on and any password you choose. Passwords are never stored in the repo.
 
    | Email | Name | Department | Role |
